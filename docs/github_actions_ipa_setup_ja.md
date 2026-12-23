@@ -1,36 +1,86 @@
-# GitHub Actionsで未署名IPAをビルドする手順（AltStore向け）
+# iOS IPA ビルド手順（Music Like）
 
-## 1. 追加済みファイル
-- `.github/workflows/ios-build.yml`
+## 生成する IPA について
 
-## 2. 前提
-- Windows環境でAltStoreを使って個人インストールする
-- App Store公開は行わない
-- Apple Developer有料登録は不要（無料Apple IDで可）
+このリポジトリの GitHub Actions と、以下のターミナル手順で作成するのは**署名なし IPA**です。App Store 配布や iPhone への直接インストールには使えません。AltStore などを使う場合も、インストール時に有効な署名が必要です。
 
-## 3. GitHub Secrets
-このワークフローでは **Secretsは不要** です。
+署名付き IPA を作るには、Apple Developer の署名・プロビジョニング設定が必要です。無料 Apple ID での個人利用は可能ですが、App Store 配布には Apple Developer Program への加入が必要です。
 
-## 4. ビルド内容
-ワークフローは以下を実行します。
+## GitHub Actions でビルドする
 
-- `flutter pub get`
-- `cd ios && pod install`
-- `flutter build ipa --release --no-codesign`
-- 生成したIPAをArtifactsへアップロード
+`.github/workflows/ios-build.yml` の手動ワークフローを使います。
 
-## 5. 実行方法
-- GitHub の `Actions` タブから `Build iOS IPA (Unsigned)` を選択
-- `Run workflow` を実行
-- 成功後、Artifacts の `ios-ipa` から `.ipa` を取得
+1. ビルドしたいコミットを GitHub のブランチに push する。
+2. GitHub の `Actions` タブで `Build iOS IPA (Unsigned)` を開く。
+3. `Run workflow` からブランチを選択し、実行する。
+4. 成功した実行画面の `Artifacts` から `ios-ipa` をダウンロードし、ZIP を展開する。
 
-## 6. AltStoreでの利用
-1. Windowsに AltServer / AltStore をインストール
-2. iPhoneにAltStoreを導入
-3. 取得した `.ipa` をAltStoreから読み込み
-4. AltStore側でApple ID署名してインストール
+このワークフローは macOS ランナー上で Flutter と CocoaPods の依存関係を解決し、署名なしで iOS アプリをビルドして IPA にパッケージします。Apple の署名証明書や GitHub Secrets は不要です。
 
-## 7. よくあるエラー
-- CocoaPods関連エラー: `ios/Podfile` や依存関係の不整合を確認
-- ビルド失敗: Flutter SDKバージョン差分を確認
-- AltStoreインストール失敗: Apple IDログイン状態、端末接続状態を確認
+## macOS のターミナルから手動でビルドする
+
+### 必要な環境
+
+- macOS と Xcode（Xcode のライセンス同意・初期設定を完了しておく）
+- Flutter SDK（stable チャンネル）
+- CocoaPods
+
+Xcode と Flutter をセットアップした後、ターミナルでツールが認識されることを確認します。
+
+```sh
+xcode-select -p
+flutter doctor -v
+pod --version
+```
+
+### 署名なし IPA を作る
+
+リポジトリのルートディレクトリで、次のコマンドを順番に実行します。
+
+```sh
+flutter clean
+flutter pub get
+cd ios
+pod install
+cd ..
+flutter build ios --release --no-codesign
+```
+
+`Runner.app` を IPA 形式にパッケージします。
+
+```sh
+(
+  set -e
+  PROJECT_ROOT="$PWD"
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  mkdir -p "$TMP_DIR/Payload" "$PROJECT_ROOT/build/ios/ipa"
+  cp -R "$PROJECT_ROOT/build/ios/iphoneos/Runner.app" "$TMP_DIR/Payload/"
+  rm -f "$PROJECT_ROOT/build/ios/ipa/MusicLike-unsigned.ipa"
+  (cd "$TMP_DIR" && /usr/bin/zip -qr "$PROJECT_ROOT/build/ios/ipa/MusicLike-unsigned.ipa" Payload)
+)
+```
+
+生成先は `build/ios/ipa/MusicLike-unsigned.ipa` です。`flutter build ios` が失敗した場合、後続のパッケージ化コマンドは実行しないでください。
+
+### 署名付き IPA が必要な場合
+
+1. `ios/Runner.xcworkspace` を Xcode で開く。
+2. `Runner` ターゲットの `Signing & Capabilities` で `Team` を選び、自分が使える一意な `Bundle Identifier` を設定する。現在の設定値 `com.example.flutterApplication4` はサンプル値です。
+3. Apple Developer アカウントと配布先に応じた署名・プロビジョニング設定を行う。
+4. リポジトリのルートで `flutter build ipa --release` を実行する。必要に応じて Xcode で作成した `ExportOptions.plist` を指定する。
+
+```sh
+flutter build ipa --release
+# ExportOptions.plist を使う場合:
+flutter build ipa --release --export-options-plist="$HOME/ExportOptions.plist"
+```
+
+通常の出力先は `build/ios/ipa/` です。App Store Connect 用と端末テスト用では必要な配布方式・プロビジョニングが異なるため、Xcode の署名設定と書き出し方式を確認してください。
+
+## トラブルシューティング
+
+- `pod install` で失敗する: `flutter pub get` を先に実行し、Xcode と CocoaPods が利用可能か確認する。
+- `No Podfile found` と表示される: `ios/Podfile` が存在するか確認し、リポジトリの変更を取得する。
+- 署名関連で失敗する: 署名なしビルドでは `--no-codesign` を指定する。署名付きビルドでは Bundle Identifier、Team、証明書、プロビジョニングを確認する。
+- IPA はできたが端末へ入れられない: 署名なし IPA はそのままインストールできない。利用する配布方法に対応した署名を行う。
