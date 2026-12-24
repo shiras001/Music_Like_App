@@ -96,5 +96,6 @@ flutter build ipa --release --export-options-plist="$HOME/ExportOptions.plist"
 - `pod install` で失敗する: `flutter pub get` を先に実行し、Xcode と CocoaPods が利用可能か確認する。
 - `No Podfile found` と表示される: `ios/Podfile` が存在するか確認し、リポジトリの変更を取得する。
 - `Unable to find a specification for webview_flutter_wkwebview depended upon by google_mobile_ads` と表示される: `pubspec.yaml` で `flutter.config.enable-swift-package-manager: false` を設定し、`flutter clean`、`flutter pub get` の後に `cd ios && pod install` を実行する。このエラーでは CocoaPods spec repo の更新ではなく、Swift Package Manager を無効にする必要がある。古い Flutter で設定キーの移動を促すエラーが出た場合も、ログに表示された新しい設定形式を使用する。
+- `Build iOS (no codesign)` でDevelopment Team / Provisioning Profileを要求される: 署名なしビルドではDevelopment Teamを追加せず、`--no-codesign` が指定されていることを確認する。このメッセージだけでは原因を特定できない場合があるため、GitHub Actionsの詳細ログで `Xcode build` 中に出た最初の `error:` を確認する。ワークフローでは詳細診断用に `--verbose` を有効にしている。
 - 署名関連で失敗する: 署名なしビルドでは `--no-codesign` を指定する。署名付きビルドでは Bundle Identifier、Team、証明書、プロビジョニングを確認する。
 - IPA はできたが端末へ入れられない: 署名なし IPA はそのままインストールできない。利用する配布方法に対応した署名を行う。
