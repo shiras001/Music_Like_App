@@ -9,6 +9,7 @@ class MiniPlayer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playerState = ref.watch(playerViewModelProvider);
+    final videoController = ref.watch(currentVideoPlayerControllerProvider);
     final song = playerState.currentSong;
 
     if (song == null) return const SizedBox.shrink();
@@ -52,13 +53,18 @@ class MiniPlayer extends ConsumerWidget {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: song.artworkUrl != null
-                  ? (song.artworkUrl!.startsWith('http')
-                      ? Image.network(song.artworkUrl!,
-                          fit: BoxFit.cover, filterQuality: FilterQuality.high)
-                      : Image.file(File(song.artworkUrl!),
-                          fit: BoxFit.cover, filterQuality: FilterQuality.high))
-                  : const Icon(Icons.music_note),
+              child: _buildVideoArtworkContent(
+                controller: videoController,
+                fallback: song.artworkUrl != null
+                    ? (song.artworkUrl!.startsWith('http')
+                        ? Image.network(song.artworkUrl!,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.high)
+                        : Image.file(File(song.artworkUrl!),
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.high))
+                    : const Icon(Icons.music_note),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(

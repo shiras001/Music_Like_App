@@ -109,7 +109,8 @@ class LocalAudioServiceImpl implements ILocalAudioService {
     '.mp3',
     '.flac',
     '.wav',
-    '.aac'
+    '.aac',
+    '.mp4',
   ];
   static const String lyricsExtension = '.lrc';
 

@@ -756,7 +756,7 @@ class LocalFileImportUseCase {
 
   /// サポートされているファイル形式かチェック
   bool isSupportedFormat(String filePath) {
-    const supportedFormats = ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'];
+    const supportedFormats = ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'];
     final ext = filePath.split('.').last.toLowerCase();
     return supportedFormats.contains(ext);
   }

@@ -36,6 +36,7 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
   @override
   Widget build(BuildContext context) {
     final playerState = ref.watch(playerViewModelProvider);
+    final videoController = ref.watch(currentVideoPlayerControllerProvider);
     final playerViewModel = ref.read(playerViewModelProvider.notifier);
     final song = playerState.currentSong;
 
@@ -126,14 +127,31 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[600],
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                      SizedBox(
+                        height: 48,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Colors.grey[600],
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: IconButton(
+                                tooltip: AppLocalizations.of(context)!.close,
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  _tapFeedback(context);
+                                  Navigator.of(context).maybePop();
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       SizedBox(height: sectionSpacingLarge),
@@ -175,19 +193,23 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: song.artworkUrl != null
-                                    ? (song.artworkUrl!.startsWith('http')
-                                        ? _ArtworkImage(
-                                            imageProvider:
-                                                NetworkImage(song.artworkUrl!),
-                                            forceContain: true,
-                                          )
-                                        : _ArtworkImage(
-                                            imageProvider: FileImage(
-                                                File(song.artworkUrl!)),
-                                            forceContain: true,
-                                          ))
-                                    : const Icon(Icons.music_note, size: 100),
+                                child: _buildVideoArtworkContent(
+                                  controller: videoController,
+                                  fallback: song.artworkUrl != null
+                                      ? (song.artworkUrl!.startsWith('http')
+                                          ? _ArtworkImage(
+                                              imageProvider: NetworkImage(
+                                                  song.artworkUrl!),
+                                              forceContain: true,
+                                            )
+                                          : _ArtworkImage(
+                                              imageProvider: FileImage(
+                                                  File(song.artworkUrl!)),
+                                              forceContain: true,
+                                            ))
+                                      : const Icon(Icons.music_note,
+                                          size: 100),
+                                ),
                               ),
                             ),
                           ),

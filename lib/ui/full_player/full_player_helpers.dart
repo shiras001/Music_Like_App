@@ -300,21 +300,14 @@ mixin _FullPlayerHelpers on ConsumerState<FullPlayerScreen> {
   Widget _buildMarqueeText(
     String text, {
     TextStyle? style,
-    int maxLines = 1,
   }) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 300),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: text.length > 20
-            ? const BouncingScrollPhysics()
-            : const NeverScrollableScrollPhysics(),
-        child: Text(
-          text,
-          maxLines: maxLines,
-          overflow: TextOverflow.clip,
-          style: style,
-        ),
+      child: _AnimatedMarquee(
+        text: text,
+        fontSize: style?.fontSize ?? 14,
+        color: style?.color,
+        fontWeight: style?.fontWeight ?? FontWeight.w500,
       ),
     );
   }

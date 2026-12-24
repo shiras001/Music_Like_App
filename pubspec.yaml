@@ -63,6 +63,7 @@ dependencies:
 
   # ファイルパスの安定ハッシュ
   crypto: ^3.0.3
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:

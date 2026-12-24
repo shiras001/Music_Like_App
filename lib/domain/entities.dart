@@ -19,6 +19,10 @@ class Song {
   final bool isLocal;             // ローカルファイルか
   final String? lyricsPath;       // 歌詞ファイルパス（LRC形式）
 
+  bool get isVideo =>
+      fileFormat.toLowerCase() == 'mp4' ||
+      (localPath?.toLowerCase().endsWith('.mp4') ?? false);
+
   Song({
     required this.id,
     required this.title,

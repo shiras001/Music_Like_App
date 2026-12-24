@@ -48,13 +48,20 @@ extension _SettingsActions on _SettingsTab {
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
-    const supportedAudioExtensions = ['aac', 'mp3', 'm4a', 'flac', 'wav'];
+    const supportedAudioExtensions = [
+      'aac',
+      'mp3',
+      'm4a',
+      'flac',
+      'wav',
+      'mp4'
+    ];
     debugPrint('[LocalFile] ファイル選択開始');
 
     try {
       final pickResult = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'],
+        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );
@@ -181,7 +188,14 @@ extension _SettingsActions on _SettingsTab {
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
-    const supportedAudioExtensions = ['aac', 'mp3', 'm4a', 'flac', 'wav'];
+    const supportedAudioExtensions = [
+      'aac',
+      'mp3',
+      'm4a',
+      'flac',
+      'wav',
+      'mp4',
+    ];
     debugPrint('[Folder] フォルダ選択開始');
 
     try {
@@ -225,7 +239,7 @@ extension _SettingsActions on _SettingsTab {
 
       final pickResult = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'],
+        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );

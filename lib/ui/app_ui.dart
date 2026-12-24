@@ -18,12 +18,14 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_player/video_player.dart';
 
 import '../ads/ad_service.dart';
 import '../data/lrc_service.dart';
 import '../data/local_music_db.dart';
 import '../data/repositories.dart';
 import '../domain/entities.dart';
+import '../presentation/video_playback_coordinator.dart';
 import '../presentation/viewmodels.dart';
 import '../widgets/background_widgets.dart';
 import 'thumbnail_crop_screen.dart';
@@ -51,3 +53,22 @@ part 'settings/settings_actions.dart';
 part 'lrc/lrc_adjust_screen.dart';
 part 'widgets/seek_bar.dart';
 part 'widgets/native_ad_tile.dart';
+
+Widget _buildVideoArtworkContent({
+  required VideoPlayerController? controller,
+  required Widget fallback,
+}) {
+  if (controller == null || !controller.value.isInitialized) return fallback;
+
+  final size = controller.value.size;
+  if (size.width <= 0 || size.height <= 0) return fallback;
+
+  return FittedBox(
+    fit: BoxFit.cover,
+    child: SizedBox(
+      width: size.width,
+      height: size.height,
+      child: VideoPlayer(controller),
+    ),
+  );
+}

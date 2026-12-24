@@ -21,6 +21,7 @@ import '../domain/usecases.dart';
 import '../data/repositories.dart';
 import '../data/lrc_service.dart';
 import '../data/audio_service.dart';
+import 'video_playback_coordinator.dart';
 
 // ============================================================================
 // 再生ViewModel
@@ -98,9 +99,17 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
   bool _legacyEndSkipApplied = false;
   StreamSubscription<audio_service.PlaybackState>? _audioServicePlaybackSub;
   final Map<String, int> _durationOverrideCache = {};
+  late final VideoPlaybackCoordinator _videoPlaybackCoordinator;
 
   PlayerViewModel(this._ref) : super(PlayerState()) {
     _audioPlayer = AudioPlayer();
+    _videoPlaybackCoordinator = VideoPlaybackCoordinator(
+      _audioPlayer,
+      (controller) {
+        _ref.read(currentVideoPlayerControllerProvider.notifier).state =
+            controller;
+      },
+    );
     // Defer audio_service initialization to the first frame to avoid
     // Activity/engine timing issues that prevent notification display.
 
@@ -108,10 +117,12 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     _audioPlayer.playerStateStream.listen((ps) {
       final playing = ps.playing && ps.processingState != ProcessingState.completed;
       state = state.copyWith(isPlaying: playing);
+      unawaited(_videoPlaybackCoordinator.syncPlayback(playing));
     });
 
     _audioPlayer.positionStream.listen((pos) {
       state = state.copyWith(position: pos);
+      _videoPlaybackCoordinator.syncPosition(pos);
       _applySilenceSkipForCurrentSong();
       _applyEndSilenceSkipIfNeeded(pos);
     });
@@ -156,6 +167,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         _legacyEndSkipApplied = false;
         _setNativeSkipSilenceEnabled(false);
         _audioServiceManager.updateMediaItem(newSong);
+        unawaited(_videoPlaybackCoordinator.updateSong(newSong));
         if (newSong.lyricsPath == null || newSong.lyricsPath!.isEmpty) {
           state = state.copyWith(lrcLines: const []);
         }
@@ -286,6 +298,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         RepeatMode.one => LoopMode.one,
       };
       _audioPlayer.setLoopMode(loopMode);
+      unawaited(_videoPlaybackCoordinator.setLooping(nextMode == RepeatMode.one));
     } catch (_) {}
   }
 
@@ -294,6 +307,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     // Apply to just_audio player and update state
     try {
       _audioPlayer.setSpeed(speed);
+      unawaited(_videoPlaybackCoordinator.setSpeed(speed));
     } catch (_) {}
     state = state.copyWith(playbackSpeed: speed);
   }
@@ -358,6 +372,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     }
     
     final nextSong = queue.isNotEmpty ? queue[nextStartIndex] : null;
+    await _videoPlaybackCoordinator.muteAudioForVideoSource(nextSong);
     
     // State を更新（位置は保持するか、新規開始かで判定）
     final shouldKeepPosition = startIndex == null && currentSongId != null && 
@@ -411,6 +426,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
           initialIndex: nextStartIndex,
           initialPosition: shouldKeepPosition ? currentPosition : null,
         );
+        await _videoPlaybackCoordinator.updateSong(nextSong);
         
         // 既存の設定（シャッフル/リピート/速度）を反映
         _audioPlayer.setShuffleModeEnabled(state.shuffleMode == ShuffleMode.on);
@@ -424,6 +440,10 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         };
         _audioPlayer.setLoopMode(loopMode);
         _audioPlayer.setSpeed(state.playbackSpeed);
+        await _videoPlaybackCoordinator.setSpeed(state.playbackSpeed);
+        await _videoPlaybackCoordinator.setLooping(
+          state.repeatMode == RepeatMode.one,
+        );
         
         // autoPlay が true の場合は再生を開始、または元々再生中だった場合は再開
         if (autoPlay || isCurrentlyPlaying) {
@@ -450,6 +470,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       }
     } else {
       _queueSource = null;
+      await _videoPlaybackCoordinator.updateSong(null);
     }
   }
 
@@ -689,6 +710,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
     if (queue.isEmpty) {
       await _audioPlayer.stop();
+      await _videoPlaybackCoordinator.updateSong(null);
       state = state.copyWith(isPlaying: false);
     } else {
       if (_queueSource != null) {
@@ -812,6 +834,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     }
 
     if (sources.isNotEmpty) {
+      await _videoPlaybackCoordinator.muteAudioForVideoSource(state.currentSong);
       final concat = ConcatenatingAudioSource(children: sources);
       _queueSource = concat;
       try {
@@ -820,6 +843,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
           initialIndex: currentIndex,
           initialPosition: position,
         );
+        await _videoPlaybackCoordinator.updateSong(state.currentSong);
         if (resumeIfPlaying) {
           await ensureAudioServiceInitialized();
           if (_audioServiceManager.isInitialized) {
@@ -833,6 +857,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       }
     } else {
       _queueSource = null;
+      await _videoPlaybackCoordinator.updateSong(null);
     }
     _saveQueueToPrefs();
   }
@@ -891,6 +916,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     _setNativeSkipSilenceEnabled(false);
     _audioServiceManager.stop();
     _audioServicePlaybackSub?.cancel();
+    unawaited(_videoPlaybackCoordinator.dispose());
     _audioPlayer.dispose();
     super.dispose();
   }
