@@ -1,5 +1,5 @@
 /// ローカルファイル読み込み・メタデータ取得サービス
-/// 
+///
 /// 機能：
 /// - オーディオファイルのスキャン（.m4a, .mp3, .flac, .wav）
 /// - メタデータ取得（タイトル、アーティスト、アルバム、ジャケット画像）
@@ -17,18 +17,18 @@ import '../domain/entities.dart';
 /// ローカルファイル読み込みサービスのインターフェース
 abstract class ILocalAudioService {
   /// 指定されたディレクトリ内のオーディオファイルをスキャン
-  /// 
+  ///
   /// [dirPath] - スキャン対象ディレクトリパス
-  /// 
+  ///
   /// 戻り値：
   /// - Song エンティティのリスト
   /// - 自動的に LRC ファイルが関連付けられる
   Future<List<Song>> scanDirectory(String dirPath);
 
   /// 単一のオーディオファイルからメタデータを取得
-  /// 
+  ///
   /// [filePath] - オーディオファイルパス
-  /// 
+  ///
   /// 戻り値：
   /// - title: ファイルのメタデータから取得、なければファイル名を使用
   /// - artist: メタデータから取得
@@ -39,9 +39,9 @@ abstract class ILocalAudioService {
   Future<AudioFileMetadata> getMetadata(String filePath);
 
   /// LRC ファイルを読み込み
-  /// 
+  ///
   /// [lrcPath] - LRC ファイルパス
-  /// 
+  ///
   /// 戻り値：
   /// - 歌詞文字列（LRC形式）
   Future<String> readLyricsFile(String lrcPath);
@@ -97,17 +97,21 @@ class ImportMetadata {
   });
 }
 
-
 /// ローカルファイル読み込みサービスの実装
-/// 
+///
 /// 依存ライブラリ：
 /// - audio_metadata: メタデータ読み込み
 /// - file_picker: ファイル選択（UI層から使用）
 class LocalAudioServiceImpl implements ILocalAudioService {
   // サポート対象の拡張子
-  static const List<String> supportedExtensions = ['.m4a', '.mp3', '.flac', '.wav'];
+  static const List<String> supportedExtensions = [
+    '.m4a',
+    '.mp3',
+    '.flac',
+    '.wav',
+    '.aac'
+  ];
   static const String lyricsExtension = '.lrc';
-
 
   @override
   Future<List<Song>> scanDirectory(String dirPath) async {
@@ -122,13 +126,15 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         if (entry is File && isSupportedAudioFile(entry.path)) {
           try {
             // Offload heavy metadata parsing to an isolate to avoid blocking UI
-            final Map<String, dynamic> metaMap = await compute(_computeMetadata, entry.path);
+            final Map<String, dynamic> metaMap =
+                await compute(_computeMetadata, entry.path);
             final metadata = AudioFileMetadata(
               title: metaMap['title'] as String,
               artist: metaMap['artist'] as String,
               album: metaMap['album'] as String,
-                artworkData: metaMap['artwork'] != null
-                  ? Uint8List.fromList(List<int>.from(metaMap['artwork'] as List))
+              artworkData: metaMap['artwork'] != null
+                  ? Uint8List.fromList(
+                      List<int>.from(metaMap['artwork'] as List))
                   : null,
               lyrics: metaMap['lyrics'] as String,
               duration: Duration(seconds: metaMap['durationSeconds'] as int),
@@ -137,10 +143,12 @@ class LocalAudioServiceImpl implements ILocalAudioService {
             final ext = path.extension(entry.path).toLowerCase();
 
             String? artworkUrl;
-            if (metadata.artworkData != null && metadata.artworkData!.isNotEmpty) {
+            if (metadata.artworkData != null &&
+                metadata.artworkData!.isNotEmpty) {
               try {
                 final base = getFileNameWithoutExtension(entry.path);
-                final outPath = path.join(path.dirname(entry.path), '${base}_cover.jpg');
+                final outPath =
+                    path.join(path.dirname(entry.path), '${base}_cover.jpg');
                 final outFile = File(outPath);
                 await outFile.writeAsBytes(metadata.artworkData!);
                 artworkUrl = outPath;
@@ -317,7 +325,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
     try {
       return latin1.decode(bytes).trim();
     } catch (_) {}
-    return String.fromCharCodes(bytes).replaceAll(RegExp(r'[\x00-\x1F]'), '').trim();
+    return String.fromCharCodes(bytes)
+        .replaceAll(RegExp(r'[\x00-\x1F]'), '')
+        .trim();
   }
 
   // MP4 atom検索: 指定タグのテキストを返す
@@ -326,11 +336,13 @@ class LocalAudioServiceImpl implements ILocalAudioService {
     try {
       final tagStr = String.fromCharCodes(tag);
       final box = _findMp4Box(bytes, tag);
-      debugPrint('[MP4] Looking for atom $tagStr, found box: ${box != null}, size: ${box?.length}');
+      debugPrint(
+          '[MP4] Looking for atom $tagStr, found box: ${box != null}, size: ${box?.length}');
       if (box == null) return null;
-      
-      debugPrint('[MP4] Box contents (first 50 bytes): ${box.take(50).toList()}');
-      
+
+      debugPrint(
+          '[MP4] Box contents (first 50 bytes): ${box.take(50).toList()}');
+
       // inside box, find 'data' child atom
       int pos = 0;
       int dataFoundCount = 0;
@@ -339,7 +351,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         if (pos + 8 > box.length) break;
         final type = String.fromCharCodes(box.sublist(pos + 4, pos + 8));
         debugPrint('[MP4] Scanning box at pos=$pos, size=$size, type=$type');
-        
+
         if (type == 'data') {
           dataFoundCount++;
           final header = pos + 8;
@@ -348,31 +360,37 @@ class LocalAudioServiceImpl implements ILocalAudioService {
             break;
           }
           // data atom format: version(1) + flags(3) + reserved(4) + actual payload
-          final payloadStart = math.min(box.length, header + 8);  // Skip 8 bytes (version+flags+reserved)
+          final payloadStart = math.min(
+              box.length, header + 8); // Skip 8 bytes (version+flags+reserved)
           final payloadEnd = box.length;
-          
-          debugPrint('[MP4 data] payloadStart=$payloadStart, payloadEnd=$payloadEnd');
+
+          debugPrint(
+              '[MP4 data] payloadStart=$payloadStart, payloadEnd=$payloadEnd');
           if (payloadStart >= payloadEnd) {
             debugPrint('[MP4] No payload space');
             break;
           }
-          
+
           final slice = box.sublist(payloadStart, payloadEnd);
-          debugPrint('[MP4 data] Payload bytes (first 50): ${slice.take(50).toList()}');
-          
-          final str = _decodeTextBytesRobust(slice).replaceAll(RegExp(r'[\u0000-\u001F]'), '').trim();
+          debugPrint(
+              '[MP4 data] Payload bytes (first 50): ${slice.take(50).toList()}');
+
+          final str = _decodeTextBytesRobust(slice)
+              .replaceAll(RegExp(r'[\u0000-\u001F]'), '')
+              .trim();
           debugPrint('[MP4 data #$dataFoundCount] Decoded text: "$str"');
-          
+
           if (str.isNotEmpty && !str.contains('JFIF') && !str.contains('PNG')) {
             return str;
           }
           // 次のdataを試す前に継続
         }
-        
+
         if (size <= 8) break;
         pos += size;
       }
-      debugPrint('[MP4] Finished scanning box, found $dataFoundCount data atoms');
+      debugPrint(
+          '[MP4] Finished scanning box, found $dataFoundCount data atoms');
     } catch (e) {
       debugPrint('[MP4 Error] _findMp4AtomText: $e');
     }
@@ -397,19 +415,24 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       if (_plausibleText(s)) return s;
       return s;
     } catch (_) {}
-    return String.fromCharCodes(bytes).replaceAll(RegExp(r'[\u0000-\u001F]'), '').trim();
+    return String.fromCharCodes(bytes)
+        .replaceAll(RegExp(r'[\u0000-\u001F]'), '')
+        .trim();
   }
 
   static bool _plausibleText(String s) {
     if (s.isEmpty) return false;
-      final cleaned = s.replaceAll(RegExp(r'[\x00-\x1F]'), '').trim();
-      return cleaned.length >= 2;
+    final cleaned = s.replaceAll(RegExp(r'[\x00-\x1F]'), '').trim();
+    return cleaned.length >= 1;
   }
 
   // Read big-endian uint32 from bytes at pos
   static int _readUint32(List<int> bytes, int pos) {
     if (pos + 4 > bytes.length) return 0;
-    return (bytes[pos] << 24) | (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3];
+    return (bytes[pos] << 24) |
+        (bytes[pos + 1] << 16) |
+        (bytes[pos + 2] << 8) |
+        bytes[pos + 3];
   }
 
   // Recursive MP4 box finder: returns the box body for the given 4-byte tag
@@ -422,7 +445,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       if (i + 8 > bytes.length) break;
       final type = bytes.sublist(i + 4, i + 8);
       final typeStr = String.fromCharCodes(type);
-      
+
       bool match = true;
       for (int j = 0; j < 4; j++) {
         if (type[j] != tag[j]) {
@@ -437,21 +460,22 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           return bytes.sublist(bodyStart, bodyEnd);
         }
       }
-      
+
       // Recurse into contained boxes (especially meta, ilst, moov, udta, trak)
       if (size > 8 && i + 8 < bytes.length) {
         final bodyStart = i + 8;
-        final bodyEnd = (size > 1) ? math.min(i + size, bytes.length) : bytes.length;
+        final bodyEnd =
+            (size > 1) ? math.min(i + size, bytes.length) : bytes.length;
         if (bodyEnd > bodyStart && bodyEnd <= bytes.length) {
           // meta atom contains version/flags (4 bytes) before child atoms
           final searchBody = (typeStr == 'meta' && bodyEnd - bodyStart > 4)
-              ? bytes.sublist(bodyStart + 4, bodyEnd)  // Skip version/flags
+              ? bytes.sublist(bodyStart + 4, bodyEnd) // Skip version/flags
               : bytes.sublist(bodyStart, bodyEnd);
           final found = _findMp4Box(searchBody, tag);
           if (found != null) return found;
         }
       }
-      
+
       if (size <= 0 || size > bytes.length - i) break;
       i += size;
     }
@@ -473,7 +497,10 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       if (idx == -1) return frames;
       final version = bytes[idx + 3];
       // syncsafe tag size
-      final tagSize = ((bytes[idx + 6] & 0x7F) << 21) | ((bytes[idx + 7] & 0x7F) << 14) | ((bytes[idx + 8] & 0x7F) << 7) | (bytes[idx + 9] & 0x7F);
+      final tagSize = ((bytes[idx + 6] & 0x7F) << 21) |
+          ((bytes[idx + 7] & 0x7F) << 14) |
+          ((bytes[idx + 8] & 0x7F) << 7) |
+          (bytes[idx + 9] & 0x7F);
       int pos = idx + 10;
       final end = pos + tagSize;
       while (pos + 6 <= end && pos + 6 <= bytes.length) {
@@ -481,10 +508,12 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           // ID3v2.2: id(3) size(3)
           if (pos + 6 > end || pos + 6 > bytes.length) break;
           final id = String.fromCharCodes(bytes.sublist(pos, pos + 3));
-          final size = (bytes[pos + 3] << 16) | (bytes[pos + 4] << 8) | bytes[pos + 5];
+          final size =
+              (bytes[pos + 3] << 16) | (bytes[pos + 4] << 8) | bytes[pos + 5];
           final headerSize = 6;
           if (size <= 0 || pos + headerSize + size > bytes.length) break;
-          final payload = bytes.sublist(pos + headerSize, pos + headerSize + size);
+          final payload =
+              bytes.sublist(pos + headerSize, pos + headerSize + size);
           frames[id] = payload;
           pos += headerSize + size;
         } else {
@@ -495,13 +524,18 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           int frameSize = 0;
           if (version >= 4) {
             // syncsafe
-            frameSize = ((sizeBytes[0] & 0x7F) << 21) | ((sizeBytes[1] & 0x7F) << 14) | ((sizeBytes[2] & 0x7F) << 7) | (sizeBytes[3] & 0x7F);
+            frameSize = ((sizeBytes[0] & 0x7F) << 21) |
+                ((sizeBytes[1] & 0x7F) << 14) |
+                ((sizeBytes[2] & 0x7F) << 7) |
+                (sizeBytes[3] & 0x7F);
           } else {
             frameSize = _readUint32(bytes, pos + 4);
           }
           final headerSize = 10;
-          if (frameSize <= 0 || pos + headerSize + frameSize > bytes.length) break;
-          final payload = bytes.sublist(pos + headerSize, pos + headerSize + frameSize);
+          if (frameSize <= 0 || pos + headerSize + frameSize > bytes.length)
+            break;
+          final payload =
+              bytes.sublist(pos + headerSize, pos + headerSize + frameSize);
           frames[id] = payload;
           pos += headerSize + frameSize;
         }
@@ -513,14 +547,16 @@ class LocalAudioServiceImpl implements ILocalAudioService {
   static String? _findId3Frame(List<int> bytes, List<int> frameId) {
     final frames = _parseId3Frames(bytes);
     final id = String.fromCharCodes(frameId);
-    debugPrint('[ID3] Looking for frame: $id, found frames: ${frames.keys.toList()}');
+    debugPrint(
+        '[ID3] Looking for frame: $id, found frames: ${frames.keys.toList()}');
     // fallback mapping for v2.2
     final alt = <String, String>{'TIT2': 'TT2', 'TPE1': 'TP1', 'TALB': 'TAL'};
     List<int>? payload = frames[id];
     if (payload == null && alt.containsKey(id)) {
       final altId = alt[id]!;
       payload = frames[altId];
-      debugPrint('[ID3] Frame $id not found, trying alt: $altId, got: ${payload != null}');
+      debugPrint(
+          '[ID3] Frame $id not found, trying alt: $altId, got: ${payload != null}');
     }
     if (payload == null) {
       debugPrint('[ID3] No payload found for $id');
@@ -530,10 +566,14 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       final encoding = payload[0];
       final textBytes = payload.length > 1 ? payload.sublist(1) : <int>[];
       final id = String.fromCharCodes(frameId);
-      debugPrint('[ID3] Frame $id: encoding=$encoding, payloadLen=${payload.length}, textLen=${textBytes.length}');
+      debugPrint(
+          '[ID3] Frame $id: encoding=$encoding, payloadLen=${payload.length}, textLen=${textBytes.length}');
       // ID3 encoding: 0=ISO-8859-1, 1=UTF-16 w/ BOM, 2=UTF-16BE without BOM, 3=UTF-8
       if (encoding == 0) {
-        final s = latin1.decode(textBytes, allowInvalid: true).replaceAll('\x00', '').trim();
+        final s = latin1
+            .decode(textBytes, allowInvalid: true)
+            .replaceAll('\x00', '')
+            .trim();
         if (_plausibleText(s)) return s;
       }
       if (encoding == 1) {
@@ -548,22 +588,29 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           for (int i = 0; i + 1 < textBytes.length; i += 2) {
             codeUnits.add((textBytes[i] << 8) | textBytes[i + 1]);
           }
-          final s = String.fromCharCodes(codeUnits).replaceAll('\x00', '').trim();
+          final s =
+              String.fromCharCodes(codeUnits).replaceAll('\x00', '').trim();
           if (_plausibleText(s)) return s;
         } catch (_) {}
       }
       if (encoding == 3) {
         try {
-          final s = utf8.decode(textBytes, allowMalformed: true).replaceAll('\x00', '').trim();
+          final s = utf8
+              .decode(textBytes, allowMalformed: true)
+              .replaceAll('\x00', '')
+              .trim();
           if (_plausibleText(s)) return s;
         } catch (_) {}
       }
       // fallback tries
-      final fallback = _decodeTextBytesRobust(textBytes).replaceAll('\x00', '').trim();
-      debugPrint('[ID3] Fallback result for ${String.fromCharCodes(frameId)}: $fallback');
+      final fallback =
+          _decodeTextBytesRobust(textBytes).replaceAll('\x00', '').trim();
+      debugPrint(
+          '[ID3] Fallback result for ${String.fromCharCodes(frameId)}: $fallback');
       return fallback.isNotEmpty ? fallback : null;
     } catch (e) {
-      debugPrint('[ID3] Exception decoding ${String.fromCharCodes(frameId)}: $e');
+      debugPrint(
+          '[ID3] Exception decoding ${String.fromCharCodes(frameId)}: $e');
       return null;
     }
   }
@@ -605,9 +652,15 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           }
         }
       }
-      if (bytes[i] == 0x89 && bytes[i + 1] == 0x50 && bytes[i + 2] == 0x4E && bytes[i + 3] == 0x47) {
+      if (bytes[i] == 0x89 &&
+          bytes[i + 1] == 0x50 &&
+          bytes[i + 2] == 0x4E &&
+          bytes[i + 3] == 0x47) {
         for (int k = i + 8; k < bytes.length - 8; k++) {
-          if (bytes[k] == 0x49 && bytes[k + 1] == 0x45 && bytes[k + 2] == 0x4E && bytes[k + 3] == 0x44) {
+          if (bytes[k] == 0x49 &&
+              bytes[k + 1] == 0x45 &&
+              bytes[k + 2] == 0x4E &&
+              bytes[k + 3] == 0x44) {
             final endPos = (k + 8) < bytes.length ? k + 8 : k + 4;
             final imageData = bytes.sublist(i, endPos);
             if (imageData.length > 1000) return Uint8List.fromList(imageData);
@@ -631,17 +684,18 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           final size = _readUint32(covrBox, pos);
           if (pos + 8 > covrBox.length) break;
           final type = String.fromCharCodes(covrBox.sublist(pos + 4, pos + 8));
-          
+
           if (type == 'data') {
             final header = pos + 8;
             if (header >= covrBox.length) break;
             // data atom: version(1) + flags(3) + reserved(4) + image data
             final imageStart = math.min(covrBox.length, header + 8);
             if (imageStart >= covrBox.length) break;
-            
+
             final imageData = covrBox.sublist(imageStart);
-            debugPrint('[MP4 covr] Found data atom with ${imageData.length} bytes');
-            
+            debugPrint(
+                '[MP4 covr] Found data atom with ${imageData.length} bytes');
+
             // Verify it's JPEG or PNG
             if (imageData.length > 1000) {
               if ((imageData[0] == 0xFF && imageData[1] == 0xD8) ||
@@ -652,7 +706,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
             }
             break;
           }
-          
+
           if (size <= 8) break;
           pos += size;
         }
@@ -660,7 +714,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
     } catch (e) {
       debugPrint('[MP4 covr Error] $e');
     }
-    
+
     // Fallback: Search for JPEG/PNG markers in entire file
     for (int i = 0; i < bytes.length - 8; i++) {
       if (bytes[i] == 0xFF && bytes[i + 1] == 0xD8) {
@@ -669,20 +723,28 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           if (bytes[j] == 0xFF && bytes[j + 1] == 0xD9) {
             final imageData = bytes.sublist(i, j + 2);
             if (imageData.length > 1000) {
-              debugPrint('[MP4 JPEG fallback] Found JPEG ${imageData.length} bytes');
+              debugPrint(
+                  '[MP4 JPEG fallback] Found JPEG ${imageData.length} bytes');
               return Uint8List.fromList(imageData);
             }
           }
         }
       }
-      if (bytes[i] == 0x89 && bytes[i + 1] == 0x50 && bytes[i + 2] == 0x4E && bytes[i + 3] == 0x47) {
+      if (bytes[i] == 0x89 &&
+          bytes[i + 1] == 0x50 &&
+          bytes[i + 2] == 0x4E &&
+          bytes[i + 3] == 0x47) {
         // PNG start
         for (int k = i + 8; k < bytes.length - 8; k++) {
-          if (bytes[k] == 0x49 && bytes[k + 1] == 0x45 && bytes[k + 2] == 0x4E && bytes[k + 3] == 0x44) {
+          if (bytes[k] == 0x49 &&
+              bytes[k + 1] == 0x45 &&
+              bytes[k + 2] == 0x4E &&
+              bytes[k + 3] == 0x44) {
             final endPos = (k + 8) < bytes.length ? k + 8 : k + 4;
             final imageData = bytes.sublist(i, endPos);
             if (imageData.length > 1000) {
-              debugPrint('[MP4 PNG fallback] Found PNG ${imageData.length} bytes');
+              debugPrint(
+                  '[MP4 PNG fallback] Found PNG ${imageData.length} bytes');
               return Uint8List.fromList(imageData);
             }
           }
@@ -697,7 +759,10 @@ class LocalAudioServiceImpl implements ILocalAudioService {
   static Duration? _parseMp4DurationFromMvhd(List<int> bytes) {
     for (int i = 0; i < bytes.length - 12; i++) {
       // 'mvhd'
-      if (bytes[i] == 0x6D && bytes[i + 1] == 0x76 && bytes[i + 2] == 0x68 && bytes[i + 3] == 0x64) {
+      if (bytes[i] == 0x6D &&
+          bytes[i + 1] == 0x76 &&
+          bytes[i + 2] == 0x68 &&
+          bytes[i + 3] == 0x64) {
         final bodyStart = i + 4; // version at bodyStart
         if (bodyStart + 20 >= bytes.length) continue;
         final version = bytes[bodyStart];
@@ -706,20 +771,31 @@ class LocalAudioServiceImpl implements ILocalAudioService {
             final timescalePos = bodyStart + 12;
             final durationPos = bodyStart + 16;
             if (durationPos + 4 <= bytes.length) {
-              final timescale = (bytes[timescalePos] << 24) | (bytes[timescalePos + 1] << 16) | (bytes[timescalePos + 2] << 8) | bytes[timescalePos + 3];
-              final duration = (bytes[durationPos] << 24) | (bytes[durationPos + 1] << 16) | (bytes[durationPos + 2] << 8) | bytes[durationPos + 3];
+              final timescale = (bytes[timescalePos] << 24) |
+                  (bytes[timescalePos + 1] << 16) |
+                  (bytes[timescalePos + 2] << 8) |
+                  bytes[timescalePos + 3];
+              final duration = (bytes[durationPos] << 24) |
+                  (bytes[durationPos + 1] << 16) |
+                  (bytes[durationPos + 2] << 8) |
+                  bytes[durationPos + 3];
               if (timescale > 0 && duration >= 0) {
                 final secs = duration / timescale;
                 return Duration(seconds: secs.toInt());
               }
             }
           } else if (version == 1) {
-            final timescalePos = bodyStart + 20; // version(1)+flags(3)+creation(8)+mod(8)
-            final durationPos = bodyStart + 24; // duration is 8 bytes, but we'll read as 64-bit
-            if (timescalePos + 4 <= bytes.length && durationPos + 8 <= bytes.length) {
-              final timescale = (bytes[timescalePos] << 24) | (bytes[timescalePos + 1] << 16) | (bytes[timescalePos + 2] << 8) | bytes[timescalePos + 3];
-              final duration =
-                  (bytes[durationPos] << 56) |
+            final timescalePos =
+                bodyStart + 20; // version(1)+flags(3)+creation(8)+mod(8)
+            final durationPos =
+                bodyStart + 24; // duration is 8 bytes, but we'll read as 64-bit
+            if (timescalePos + 4 <= bytes.length &&
+                durationPos + 8 <= bytes.length) {
+              final timescale = (bytes[timescalePos] << 24) |
+                  (bytes[timescalePos + 1] << 16) |
+                  (bytes[timescalePos + 2] << 8) |
+                  bytes[timescalePos + 3];
+              final duration = (bytes[durationPos] << 56) |
                   (bytes[durationPos + 1] << 48) |
                   (bytes[durationPos + 2] << 40) |
                   (bytes[durationPos + 3] << 32) |
@@ -746,7 +822,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       if (!file.existsSync()) {
         return '';
       }
-      
+
       // UTF-8で読み込み
       final content = await file.readAsString();
       return content;
@@ -804,7 +880,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
           // 最初の100KBを読み込む（ビットレートヘッダーは通常最初の方にある）
           final head = await fh.read(math.min(100000, bytes));
           await fh.close();
-          
+
           // Calculate ID3 tag size to exclude from audio data
           int id3Size = 0;
           for (int i = 0; i < math.min(4096, head.length - 10); i++) {
@@ -813,15 +889,15 @@ class LocalAudioServiceImpl implements ILocalAudioService {
               final sizeBytes = head.sublist(i + 6, i + 10);
               // Synchsafe integer: ignore bit 7 of each byte
               id3Size = ((sizeBytes[0] & 0x7F) << 21) |
-                        ((sizeBytes[1] & 0x7F) << 14) |
-                        ((sizeBytes[2] & 0x7F) << 7) |
-                        (sizeBytes[3] & 0x7F);
+                  ((sizeBytes[1] & 0x7F) << 14) |
+                  ((sizeBytes[2] & 0x7F) << 7) |
+                  (sizeBytes[3] & 0x7F);
               id3Size += 10; // Include 10-byte header
               debugPrint('[MP3] ID3 tag size: $id3Size bytes');
               break;
             }
           }
-          
+
           // ビットレートヘッダーをスキャン
           // MP3フレームヘッダー: 0xFF 0xFBまたは0xFF 0xFA (11ビット = 1のフレーム同期)
           for (int i = id3Size; i < head.length - 4; i++) {
@@ -829,30 +905,67 @@ class LocalAudioServiceImpl implements ILocalAudioService {
               // 有効なフレームヘッダーを発見
               final byte1 = head[i + 1];
               final byte2 = head[i + 2];
-              
+
               // MPEG version (bits 4-3 of byte1)
               final versionBits = (byte1 >> 3) & 0x03;
               // Bitrate index (bits 7-4 of byte2)
               final bitrateIndex = (byte2 >> 4) & 0x0F;
 
               // ビットレートテーブル (MPEG1 Layer3 が最一般的)
-              final mpeg1Layer3 = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0];
-              final mpeg2Layer3 = [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0];
-              
+              final mpeg1Layer3 = [
+                0,
+                32,
+                40,
+                48,
+                56,
+                64,
+                80,
+                96,
+                112,
+                128,
+                160,
+                192,
+                224,
+                256,
+                320,
+                0
+              ];
+              final mpeg2Layer3 = [
+                0,
+                8,
+                16,
+                24,
+                32,
+                40,
+                48,
+                56,
+                64,
+                80,
+                96,
+                112,
+                128,
+                144,
+                160,
+                0
+              ];
+
               int bitrateKbps = 0;
               if (bitrateIndex > 0 && bitrateIndex < 15) {
-                if (versionBits == 3) { // MPEG1
+                if (versionBits == 3) {
+                  // MPEG1
                   bitrateKbps = mpeg1Layer3[bitrateIndex];
-                } else { // MPEG2 or MPEG2.5
+                } else {
+                  // MPEG2 or MPEG2.5
                   bitrateKbps = mpeg2Layer3[bitrateIndex];
                 }
               }
-              
+
               if (bitrateKbps > 0) {
                 final bitrateBps = bitrateKbps * 1000;
                 final audioDataSize = bytes - id3Size;
                 final durationSeconds = (audioDataSize * 8) / bitrateBps;
-                debugPrint('[MP3] Found frame at offset=$i, bitrate=$bitrateKbps kbps, audioSize=$audioDataSize, duration=${durationSeconds.toInt()}s');
+                debugPrint(
+                    '[MP3] Found frame at offset=$i, bitrate=$bitrateKbps kbps, audioSize=$audioDataSize, duration=${durationSeconds.toInt()}s');
                 return Duration(seconds: durationSeconds.toInt());
               }
             }
@@ -867,7 +980,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       // 128 kbps = 128000 bits/s
       const int estimatedBitrate = 128000; // bits per second
       final durationSeconds = (bytes * 8) / estimatedBitrate;
-      
+
       return Duration(seconds: durationSeconds.toInt());
     } catch (e) {
       return Duration.zero;
@@ -912,9 +1025,12 @@ Map<String, dynamic> _computeMetadata(String filePath) {
     List<int>? artwork;
 
     if (ext == '.m4a' || ext == '.mp4') {
-      final name = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x6E, 0x61, 0x6D]);
-      final art = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x41, 0x52, 0x54]);
-      final alb = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x61, 0x6C, 0x62]);
+      final name = LocalAudioServiceImpl._findMp4AtomText(
+          bytes, [0xA9, 0x6E, 0x61, 0x6D]);
+      final art = LocalAudioServiceImpl._findMp4AtomText(
+          bytes, [0xA9, 0x41, 0x52, 0x54]);
+      final alb = LocalAudioServiceImpl._findMp4AtomText(
+          bytes, [0xA9, 0x61, 0x6C, 0x62]);
       if (name != null && name.isNotEmpty) title = name;
       if (art != null && art.isNotEmpty) artist = art;
       if (alb != null && alb.isNotEmpty) album = alb;
@@ -923,9 +1039,12 @@ Map<String, dynamic> _computeMetadata(String filePath) {
     }
 
     if (ext == '.mp3') {
-      final tit2 = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x49, 0x54, 0x32]);
-      final tpe1 = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x50, 0x45, 0x31]);
-      final talb = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x41, 0x4C, 0x42]);
+      final tit2 =
+          LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x49, 0x54, 0x32]);
+      final tpe1 =
+          LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x50, 0x45, 0x31]);
+      final talb =
+          LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x41, 0x4C, 0x42]);
       if (tit2 != null && tit2.isNotEmpty) title = tit2;
       if (tpe1 != null && tpe1.isNotEmpty) artist = tpe1;
       if (talb != null && talb.isNotEmpty) album = talb;
@@ -970,7 +1089,8 @@ Map<String, dynamic> _computeMetadata(String filePath) {
   }
 }
 
-List<int>? _createThumbnailBytes(List<int>? artworkBytes, {int maxSize = 1024}) {
+List<int>? _createThumbnailBytes(List<int>? artworkBytes,
+    {int maxSize = 1024}) {
   if (artworkBytes == null || artworkBytes.isEmpty) return null;
   try {
     final decoded = img.decodeImage(Uint8List.fromList(artworkBytes));
@@ -1013,15 +1133,19 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
       }
 
       final ext = path.extension(filePath).toLowerCase();
-      String title = LocalAudioServiceImpl.getFileNameWithoutExtension(filePath);
+      String title =
+          LocalAudioServiceImpl.getFileNameWithoutExtension(filePath);
       String artist = 'Unknown Artist';
       String album = 'Unknown Album';
       List<int>? artwork;
 
       if (ext == '.m4a' || ext == '.mp4') {
-        final name = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x6E, 0x61, 0x6D]);
-        final art = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x41, 0x52, 0x54]);
-        final alb = LocalAudioServiceImpl._findMp4AtomText(bytes, [0xA9, 0x61, 0x6C, 0x62]);
+        final name = LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0xA9, 0x6E, 0x61, 0x6D]);
+        final art = LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0xA9, 0x41, 0x52, 0x54]);
+        final alb = LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0xA9, 0x61, 0x6C, 0x62]);
         if (name != null && name.isNotEmpty) title = name;
         if (art != null && art.isNotEmpty) artist = art;
         if (alb != null && alb.isNotEmpty) album = alb;
@@ -1029,9 +1153,12 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
       }
 
       if (ext == '.mp3') {
-        final tit2 = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x49, 0x54, 0x32]);
-        final tpe1 = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x50, 0x45, 0x31]);
-        final talb = LocalAudioServiceImpl._findId3Frame(bytes, [0x54, 0x41, 0x4C, 0x42]);
+        final tit2 = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x49, 0x54, 0x32]);
+        final tpe1 = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x50, 0x45, 0x31]);
+        final talb = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x41, 0x4C, 0x42]);
         if (tit2 != null && tit2.isNotEmpty) title = tit2;
         if (tpe1 != null && tpe1.isNotEmpty) artist = tpe1;
         if (talb != null && talb.isNotEmpty) album = talb;
@@ -1064,7 +1191,8 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
         'filePath': filePath,
         'fileFormat': ext.replaceFirst('.', '').toUpperCase(),
         'lyricsPath': lyricsPath,
-        'artworkThumb': thumbBytes != null ? Uint8List.fromList(thumbBytes) : null,
+        'artworkThumb':
+            thumbBytes != null ? Uint8List.fromList(thumbBytes) : null,
       });
     } catch (_) {
       results.add({
@@ -1073,7 +1201,8 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
         'album': 'Unknown Album',
         'durationSeconds': 0,
         'filePath': filePath,
-        'fileFormat': path.extension(filePath).replaceFirst('.', '').toUpperCase(),
+        'fileFormat':
+            path.extension(filePath).replaceFirst('.', '').toUpperCase(),
         'lyricsPath': lyrics[filePath],
         'artworkThumb': null,
       });

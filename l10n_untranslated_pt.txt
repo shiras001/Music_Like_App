@@ -556,15 +556,6 @@
     "lyricsFileNotFound",
     "lyricsNoDestination",
     "lyricsSaved",
-    "lrcHint",
-    "editSongInfo",
-    "artworkLabel",
-    "selectImage",
-    "changeImage",
-    "titleLabel",
-    "albumLabel",
-    "songUpdated",
-    "artworkSaveFailed",
     "cropThumbnail",
     "adjustThumbnail"
   ]

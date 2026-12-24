@@ -1,7 +1,7 @@
-﻿/// ドメイン層のユースケース
+/// ドメイン層のユースケース
 /// ビジネスロジックの定義
 /// - 再生管理、プレイリスト管理、検索、YouTube変換、ローカルファイル読込
-/// 
+///
 import 'dart:math';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -206,7 +206,8 @@ class LibraryUseCase {
   }
 
   /// 楽曲メタデータを更新
-  Future<void> updateSongMetadata(String songId, Map<String, dynamic> data) async {
+  Future<void> updateSongMetadata(
+      String songId, Map<String, dynamic> data) async {
     await _musicRepo.updateSongMetadata(songId, data);
   }
 
@@ -222,7 +223,7 @@ class LibraryUseCase {
 /// プレイリスト作成、編集、順序変更
 class PlaylistUseCase {
   final IPlaylistRepository _playlistRepo;
-  
+
   PlaylistUseCase(this._playlistRepo);
 
   /// すべてのプレイリストを取得
@@ -334,7 +335,7 @@ class ImportResult {
 class LocalFileImportUseCase {
   final ILocalAudioService _localAudioService;
   final IMusicRepository _musicRepo;
-  
+
   LocalFileImportUseCase(
     this._localAudioService,
     this._musicRepo,
@@ -363,7 +364,9 @@ class LocalFileImportUseCase {
         fileFormat: _getFileFormat(filePath),
         localPath: filePath,
         isLocal: true,
-        lyricsPath: metadata.lyrics.isNotEmpty ? filePath.replaceAll(RegExp(r'\.[^.]*$'), '.lrc') : null,
+        lyricsPath: metadata.lyrics.isNotEmpty
+            ? filePath.replaceAll(RegExp(r'\.[^.]*$'), '.lrc')
+            : null,
       );
       await _musicRepo.upsertSong(song);
       return song;
@@ -383,7 +386,8 @@ class LocalFileImportUseCase {
     void Function(ImportProgress progress)? onProgress,
   }) async {
     if (filePaths.isEmpty) {
-      return const ImportResult(total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
+      return const ImportResult(
+          total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
     }
 
     final supported = filePaths.where(isSupportedFormat).toList();
@@ -396,13 +400,17 @@ class LocalFileImportUseCase {
     int failed = 0;
 
     for (var i = 0; i < pending.length; i += batchSize) {
-      final batch = pending.sublist(i, i + batchSize > pending.length ? pending.length : i + batchSize);
+      final batch = pending.sublist(
+          i, i + batchSize > pending.length ? pending.length : i + batchSize);
 
       try {
         if (lazyParse) {
           final songs = <Song>[];
           for (final path in batch) {
-            final title = path.split(RegExp(r'[\\/]')).last.replaceAll(RegExp(r'\.[^.]+$'), '');
+            final title = path
+                .split(RegExp(r'[\\/]'))
+                .last
+                .replaceAll(RegExp(r'\.[^.]+$'), '');
             songs.add(
               Song(
                 id: path,
@@ -471,7 +479,8 @@ class LocalFileImportUseCase {
                 localPath: meta.filePath,
                 isLocal: true,
                 lyricsPath: meta.lyricsPath,
-                artworkUrl: meta.artworkThumbnail != null ? meta.filePath : null,
+                artworkUrl:
+                    meta.artworkThumbnail != null ? meta.filePath : null,
               );
 
               // If duplicate detection is enabled and an existing entry with same title/artist exists,
@@ -493,11 +502,13 @@ class LocalFileImportUseCase {
                         if (newM.isAfter(existingM)) {
                           try {
                             await _musicRepo.deleteSong(existing.id);
-                            if (existingFile.existsSync()) existingFile.deleteSync();
+                            if (existingFile.existsSync())
+                              existingFile.deleteSync();
                           } catch (_) {}
                         } else {
                           processed++;
-                          onProgress?.call(_progress(processed, total, message: 'インポート中...'));
+                          onProgress?.call(_progress(processed, total,
+                              message: 'インポート中...'));
                           continue;
                         }
                       }
@@ -506,8 +517,10 @@ class LocalFileImportUseCase {
                 }
               }
 
-              if (meta.artworkThumbnail != null && meta.artworkThumbnail!.isNotEmpty) {
-                final thumbPath = await ThumbnailStore.saveThumbnail(meta.filePath, meta.artworkThumbnail!);
+              if (meta.artworkThumbnail != null &&
+                  meta.artworkThumbnail!.isNotEmpty) {
+                final thumbPath = await ThumbnailStore.saveThumbnail(
+                    meta.filePath, meta.artworkThumbnail!);
                 song = song.copyWith(artworkUrl: thumbPath);
               } else {
                 song = song.copyWith(artworkUrl: null);
@@ -519,7 +532,8 @@ class LocalFileImportUseCase {
               failed++;
             } finally {
               processed++;
-              onProgress?.call(_progress(processed, total, message: 'インポート中...'));
+              onProgress
+                  ?.call(_progress(processed, total, message: 'インポート中...'));
             }
           }
 
@@ -532,7 +546,8 @@ class LocalFileImportUseCase {
             failed += missingCount;
             for (var n = 0; n < missingCount; n++) {
               processed++;
-              onProgress?.call(_progress(processed, total, message: 'インポート中...'));
+              onProgress
+                  ?.call(_progress(processed, total, message: 'インポート中...'));
             }
           }
         }
@@ -575,7 +590,8 @@ class LocalFileImportUseCase {
   }) async {
     final dir = Directory(folderPath);
     if (!dir.existsSync()) {
-      return const ImportResult(total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
+      return const ImportResult(
+          total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
     }
 
     final audioPaths = <String>[];
@@ -585,7 +601,7 @@ class LocalFileImportUseCase {
       if (entity is File) {
         final ext = entity.path.split('.').last.toLowerCase();
         if (ext == 'lrc') {
-          final base = entity.path.replaceAll(RegExp(r'\.[^.]+$'), '');
+          final base = _normalizedImportBase(entity.path);
           lrcMap[base] = entity.path;
         } else if (isSupportedFormat(entity.path)) {
           audioPaths.add(entity.path);
@@ -595,7 +611,7 @@ class LocalFileImportUseCase {
 
     final lyricsByPath = <String, String?>{};
     for (final audioPath in audioPaths) {
-      final base = audioPath.replaceAll(RegExp(r'\.[^.]+$'), '');
+      final base = _normalizedImportBase(audioPath);
       lyricsByPath[audioPath] = lrcMap[base];
     }
 
@@ -606,7 +622,10 @@ class LocalFileImportUseCase {
     void Function(ImportProgress progress)? wrappedOnProgress;
     if (onProgress != null) {
       wrappedOnProgress = (progress) {
-        onProgress(ImportProgress(total: total, processed: progress.processed, message: progress.message));
+        onProgress(ImportProgress(
+            total: total,
+            processed: progress.processed,
+            message: progress.message));
       };
     }
 
@@ -628,7 +647,8 @@ class LocalFileImportUseCase {
   }) async {
     final targets = await _musicRepo.getUnparsedFilePaths(limit: limit);
     if (targets.isEmpty) {
-      return const ImportResult(total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
+      return const ImportResult(
+          total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
     }
 
     return importAudioFilesBatched(
@@ -736,13 +756,21 @@ class LocalFileImportUseCase {
 
   /// サポートされているファイル形式かチェック
   bool isSupportedFormat(String filePath) {
-    const supportedFormats = ['aac', 'mp3', 'm4a', 'lrc'];
+    const supportedFormats = ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'];
     final ext = filePath.split('.').last.toLowerCase();
     return supportedFormats.contains(ext);
+  }
+
+  String _normalizedImportBase(String filePath) {
+    final withoutExtension = filePath.replaceAll(RegExp(r'\.[^.]+$'), '');
+    return withoutExtension
+        .split(RegExp(r'[\\/]'))
+        .last
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s_-]+'), '');
   }
 
   String _getFileFormat(String filePath) {
     return filePath.split('.').last.toUpperCase();
   }
 }
-

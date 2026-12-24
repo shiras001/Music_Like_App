@@ -25,7 +25,8 @@ extension _SettingsActions on _SettingsTab {
   }
 
   /// YouTube音声ダウンロード処理を開始
-  void _startYouTubeDownload(BuildContext context, WidgetRef ref, String url, String videoTitle) {
+  void _startYouTubeDownload(
+      BuildContext context, WidgetRef ref, String url, String videoTitle) {
     // この機能は削除されています。ユーザーに通知のみ行います。
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -47,13 +48,13 @@ extension _SettingsActions on _SettingsTab {
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
-    const supportedAudioExtensions = ['mp3', 'm4a'];
+    const supportedAudioExtensions = ['aac', 'mp3', 'm4a', 'flac', 'wav'];
     debugPrint('[LocalFile] ファイル選択開始');
 
     try {
       final pickResult = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['mp3', 'm4a', 'lrc'],
+        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );
@@ -84,22 +85,31 @@ extension _SettingsActions on _SettingsTab {
           return;
         }
 
-        _pushAppMessage(context, '${audioFiles.length + lrcFiles.length}件のファイルを読込中...');
+        _pushAppMessage(
+            context, '${audioFiles.length + lrcFiles.length}件のファイルを読込中...');
 
         final audioPaths = <String>[];
         final audioBaseByPath = <String, String>{};
         for (final audioFile in audioFiles) {
           if (audioFile.path != null) {
             audioPaths.add(audioFile.path!);
-            audioBaseByPath[audioFile.path!] = p.basenameWithoutExtension(audioFile.name);
+            audioBaseByPath[audioFile.path!] =
+                p.basenameWithoutExtension(audioFile.name);
           } else {
             debugPrint('[LocalFile] 音声パス取得不可: ${audioFile.name}');
           }
         }
 
         final lrcByBase = <String, String?>{};
+        String normalizeBaseName(String name) {
+          return p
+              .basenameWithoutExtension(name)
+              .toLowerCase()
+              .replaceAll(RegExp(r'[\s_-]+'), '');
+        }
+
         for (final lrcFile in lrcFiles) {
-          final baseName = p.basenameWithoutExtension(lrcFile.name);
+          final baseName = normalizeBaseName(lrcFile.name);
           String? lrcPath = lrcFile.path;
           final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
           if (needsCopy) {
@@ -132,14 +142,16 @@ extension _SettingsActions on _SettingsTab {
 
         final lyricsByPath = <String, String?>{};
         for (final audioPath in audioPaths) {
-          final base = audioBaseByPath[audioPath] ?? p.basenameWithoutExtension(audioPath);
-          lyricsByPath[audioPath] = lrcByBase[base];
+          final base = audioBaseByPath[audioPath] ??
+              p.basenameWithoutExtension(audioPath);
+          lyricsByPath[audioPath] = lrcByBase[normalizeBaseName(base)];
         }
 
         final importResult = await importer.importFilesBatched(
           audioPaths,
           lyricsByPath: lyricsByPath,
           batchSize: 30,
+          lazyParse: audioPaths.length >= 500,
           duplicateDetection: settings.localFileSettings.duplicateDetection,
         );
 
@@ -148,7 +160,8 @@ extension _SettingsActions on _SettingsTab {
         debugPrint('[LocalFile] ライブラリ更新完了');
 
         if (!context.mounted) return;
-        _pushAppMessage(context, 'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
+        _pushAppMessage(context,
+            'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
       }
     } catch (e) {
       debugPrint('[LocalFile] エラー: $e');
@@ -168,7 +181,7 @@ extension _SettingsActions on _SettingsTab {
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
-    const supportedAudioExtensions = ['mp3', 'm4a'];
+    const supportedAudioExtensions = ['aac', 'mp3', 'm4a', 'flac', 'wav'];
     debugPrint('[Folder] フォルダ選択開始');
 
     try {
@@ -200,7 +213,8 @@ extension _SettingsActions on _SettingsTab {
         debugPrint('[Folder] ライブラリ更新完了');
 
         if (!context.mounted) return;
-        _pushAppMessage(context, 'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
+        _pushAppMessage(context,
+            'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
         return;
       }
 
@@ -211,7 +225,7 @@ extension _SettingsActions on _SettingsTab {
 
       final pickResult = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['mp3', 'm4a', 'lrc'],
+        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );
@@ -238,22 +252,31 @@ extension _SettingsActions on _SettingsTab {
         return;
       }
 
-      _pushAppMessage(context, '${audioFiles.length + lrcFiles.length}件のファイルを読込中...');
+      _pushAppMessage(
+          context, '${audioFiles.length + lrcFiles.length}件のファイルを読込中...');
 
       final audioPaths = <String>[];
       final audioBaseByPath = <String, String>{};
       for (final audioFile in audioFiles) {
         if (audioFile.path != null) {
           audioPaths.add(audioFile.path!);
-          audioBaseByPath[audioFile.path!] = p.basenameWithoutExtension(audioFile.name);
+          audioBaseByPath[audioFile.path!] =
+              p.basenameWithoutExtension(audioFile.name);
         } else {
           debugPrint('[Folder] 音声パス取得不可: ${audioFile.name}');
         }
       }
 
       final lrcByBase = <String, String?>{};
+      String normalizeBaseName(String name) {
+        return p
+            .basenameWithoutExtension(name)
+            .toLowerCase()
+            .replaceAll(RegExp(r'[\s_-]+'), '');
+      }
+
       for (final lrcFile in lrcFiles) {
-        final baseName = p.basenameWithoutExtension(lrcFile.name);
+        final baseName = normalizeBaseName(lrcFile.name);
         String? lrcPath = lrcFile.path;
         final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
         if (needsCopy) {
@@ -284,14 +307,16 @@ extension _SettingsActions on _SettingsTab {
 
       final lyricsByPath = <String, String?>{};
       for (final audioPath in audioPaths) {
-        final base = audioBaseByPath[audioPath] ?? p.basenameWithoutExtension(audioPath);
-        lyricsByPath[audioPath] = lrcByBase[base];
+        final base =
+            audioBaseByPath[audioPath] ?? p.basenameWithoutExtension(audioPath);
+        lyricsByPath[audioPath] = lrcByBase[normalizeBaseName(base)];
       }
 
       final importResult = await importer.importFilesBatched(
         audioPaths,
         lyricsByPath: lyricsByPath,
         batchSize: 30,
+        lazyParse: audioPaths.length >= 500,
         duplicateDetection: settings.localFileSettings.duplicateDetection,
       );
 
@@ -299,7 +324,8 @@ extension _SettingsActions on _SettingsTab {
       debugPrint('[Folder] ライブラリ更新完了');
 
       if (!context.mounted) return;
-      _pushAppMessage(context, 'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
+      _pushAppMessage(context,
+          'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
     } catch (e) {
       debugPrint('[Folder] エラー: $e');
       if (!context.mounted) return;
@@ -329,7 +355,8 @@ extension _SettingsActions on _SettingsTab {
         final downloadsDir = Directory('/storage/emulated/0/Download');
 
         debugPrint('[Storage] Music ディレクトリ存在: ${musicDir.existsSync()}');
-        debugPrint('[Storage] Downloads ディレクトリ存在: ${downloadsDir.existsSync()}');
+        debugPrint(
+            '[Storage] Downloads ディレクトリ存在: ${downloadsDir.existsSync()}');
 
         // 推奨保存先の確認
         if (musicDir.existsSync()) {

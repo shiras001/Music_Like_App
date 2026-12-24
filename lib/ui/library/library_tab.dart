@@ -10,17 +10,21 @@ class _LibraryTab extends ConsumerStatefulWidget {
   final bool useBottomTabs;
   final ValueChanged<List<LibraryCategory>>? onVisibleCategoriesChanged;
 
-  const _LibraryTab({Key? key, this.useBottomTabs = false, this.onVisibleCategoriesChanged}) : super(key: key);
+  const _LibraryTab(
+      {Key? key, this.useBottomTabs = false, this.onVisibleCategoriesChanged})
+      : super(key: key);
 
   @override
   ConsumerState<_LibraryTab> createState() => _LibraryTabState();
 }
 
-class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderStateMixin, _LibraryTabHelpers {
+class _LibraryTabState extends ConsumerState<_LibraryTab>
+    with TickerProviderStateMixin, _LibraryTabHelpers {
   bool _isSearching = false;
   late TextEditingController _searchController;
   Timer? _debounceTimer;
   late TabController _tabController;
+  final ScrollController _songsScrollController = ScrollController();
   String _sortBy = 'title_asc'; // デフォルトはタイトル昇順
 
   // カテゴリの表示設定
@@ -48,6 +52,7 @@ class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderSta
     _searchController.dispose();
     _debounceTimer?.cancel();
     _tabController.dispose();
+    _songsScrollController.dispose();
     super.dispose();
   }
 
@@ -82,7 +87,10 @@ class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderSta
                 const SizedBox(height: 8),
                 Text(
                   err,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: Colors.grey),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -90,7 +98,9 @@ class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderSta
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     TextButton(
-                      onPressed: () => ref.read(libraryViewModelProvider.notifier).refreshLibrary(),
+                      onPressed: () => ref
+                          .read(libraryViewModelProvider.notifier)
+                          .refreshLibrary(),
                       child: Text(l10n.libraryReload),
                     ),
                     const SizedBox(width: 12),
@@ -129,7 +139,8 @@ class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderSta
             ? TextField(
                 controller: _searchController,
                 autofocus: true,
-                style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+                style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyMedium?.color),
                 decoration: InputDecoration(
                   hintText: l10n.searchHint,
                   hintStyle: const TextStyle(color: Colors.grey),
@@ -151,7 +162,9 @@ class _LibraryTabState extends ConsumerState<_LibraryTab> with TickerProviderSta
             onPressed: toggleSearch,
           ),
         ],
-        bottom: (!widget.useBottomTabs && !_isSearching && _visibleCategories.isNotEmpty)
+        bottom: (!widget.useBottomTabs &&
+                !_isSearching &&
+                _visibleCategories.isNotEmpty)
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(48),
                 child: TabBar(

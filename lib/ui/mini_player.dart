@@ -28,11 +28,17 @@ class MiniPlayer extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor == Colors.transparent
-              ? Theme.of(context).colorScheme.surface.withAlpha((0.65 * 255).round())
+              ? Theme.of(context)
+                  .colorScheme
+                  .surface
+                  .withAlpha((0.65 * 255).round())
               : Theme.of(context).colorScheme.surface,
           border: Border(
             top: BorderSide(
-              color: Theme.of(context).colorScheme.onSurface.withAlpha((0.1 * 255).round()),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withAlpha((0.1 * 255).round()),
               width: 0.5,
             ),
           ),
@@ -48,8 +54,10 @@ class MiniPlayer extends ConsumerWidget {
               ),
               child: song.artworkUrl != null
                   ? (song.artworkUrl!.startsWith('http')
-                      ? Image.network(song.artworkUrl!, fit: BoxFit.cover, filterQuality: FilterQuality.high)
-                      : Image.file(File(song.artworkUrl!), fit: BoxFit.cover, filterQuality: FilterQuality.high))
+                      ? Image.network(song.artworkUrl!,
+                          fit: BoxFit.cover, filterQuality: FilterQuality.high)
+                      : Image.file(File(song.artworkUrl!),
+                          fit: BoxFit.cover, filterQuality: FilterQuality.high))
                   : const Icon(Icons.music_note),
             ),
             const SizedBox(width: 12),
@@ -94,42 +102,28 @@ class MiniPlayer extends ConsumerWidget {
                 ],
               ),
             ),
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                shape: BoxShape.circle,
+            IconButton(
+              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+              icon: Icon(
+                playerState.isPlaying ? Icons.pause : Icons.play_arrow,
+                color: Theme.of(context).textTheme.bodyMedium?.color,
               ),
-              child: IconButton(
-                icon: Icon(
-                  playerState.isPlaying ? Icons.pause : Icons.play_arrow,
-                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                ),
-                iconSize: 28,
-                onPressed: () {
-                  _tapFeedback(context);
-                  ref.read(playerViewModelProvider.notifier).togglePlayPause();
-                },
-              ),
+              iconSize: 28,
+              onPressed: () {
+                _tapFeedback(context);
+                ref.read(playerViewModelProvider.notifier).togglePlayPause();
+              },
             ),
             const SizedBox(width: 8),
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade700,
-                shape: BoxShape.circle,
-              ),
-              child: IconButton(
-                icon: const Icon(Icons.skip_next),
-                color: Theme.of(context).iconTheme.color,
-                iconSize: 20,
-                onPressed: () {
-                  _tapFeedback(context);
-                  ref.read(playerViewModelProvider.notifier).skipToNext();
-                },
-              ),
+            IconButton(
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              icon: const Icon(Icons.skip_next),
+              color: Theme.of(context).iconTheme.color,
+              iconSize: 20,
+              onPressed: () {
+                _tapFeedback(context);
+                ref.read(playerViewModelProvider.notifier).skipToNext();
+              },
             ),
           ],
         ),
