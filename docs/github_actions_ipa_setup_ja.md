@@ -8,7 +8,7 @@
 
 ## GitHub Actions でビルドする
 
-`.github/workflows/ios-build.yml` の手動ワークフローを使います。
+`workflow_dispatch` を設定した `Build iOS IPA (Unsigned)` ワークフローを使います。ファイル名はブランチにより異なる場合があります。
 
 1. ビルドしたいコミットを GitHub のブランチに push する。
 2. GitHub の `Actions` タブで `Build iOS IPA (Unsigned)` を開く。
@@ -16,6 +16,19 @@
 4. 成功した実行画面の `Artifacts` から `ios-ipa` をダウンロードし、ZIP を展開する。
 
 このワークフローは macOS ランナー上で Flutter と CocoaPods の依存関係を解決し、署名なしで iOS アプリをビルドして IPA にパッケージします。`pubspec.yaml` では、`google_mobile_ads` の iOS 依存を CocoaPods で解決するため、Swift Package Manager を無効にしています。Apple の署名証明書や GitHub Secrets は不要です。
+
+## VS Code の GitHub Actions 拡張機能からビルドする
+
+GitHub Actions 拡張機能を使って、VS Code から手動ワークフローを起動し、実行状況とログを確認できます。拡張機能から実行する場合も、ビルド対象の変更が GitHub のブランチに push 済みである必要があります。ローカルにだけある変更はビルドされません。
+
+1. VS Code でこのリポジトリを開き、GitHub アカウントでサインインする。拡張機能から GitHub Actions へのアクセスを求められた場合は許可する。
+2. 左のアクティビティ バーから `GitHub Actions` を開く。
+3. `Workflows` にある `Build iOS IPA (Unsigned)` を選び、表示される実行アイコンまたはコンテキストメニューの `Trigger workflow` を実行する。
+4. ブランチ選択が表示されたら、ビルドしたい push 済みのブランチを選んで起動する。
+5. `Runs` で実行状態を確認する。失敗した場合は実行を開き、失敗した Job / Step のログを確認する。
+6. 成功したら実行ページを GitHub で開き、`Artifacts` の `ios-ipa` をダウンロードする。
+
+この拡張機能はワークフローの起動・状態確認・ログ閲覧に使います。生成された IPA は実行ページの Artifact から取得します。手動起動の項目が表示されない場合は、ワークフローが GitHub の既定ブランチに push 済みで、`on: workflow_dispatch` が設定されていることを確認してください。
 
 ## macOS のターミナルから手動でビルドする
 
