@@ -15,7 +15,7 @@
 3. `Run workflow` からブランチを選択し、実行する。
 4. 成功した実行画面の `Artifacts` から `ios-ipa` をダウンロードし、ZIP を展開する。
 
-このワークフローは macOS ランナー上で Flutter と CocoaPods の依存関係を解決し、署名なしで iOS アプリをビルドして IPA にパッケージします。Apple の署名証明書や GitHub Secrets は不要です。
+このワークフローは macOS ランナー上で Flutter と CocoaPods の依存関係を解決し、署名なしで iOS アプリをビルドして IPA にパッケージします。`pubspec.yaml` では、`google_mobile_ads` の iOS 依存を CocoaPods で解決するため、Swift Package Manager を無効にしています。Apple の署名証明書や GitHub Secrets は不要です。
 
 ## macOS のターミナルから手動でビルドする
 
@@ -35,7 +35,7 @@ pod --version
 
 ### 署名なし IPA を作る
 
-リポジトリのルートディレクトリで、次のコマンドを順番に実行します。
+このプロジェクトでは `pubspec.yaml` で Swift Package Manager を無効にし、iOS プラグインを CocoaPods で解決します。リポジトリのルートディレクトリで、次のコマンドを順番に実行します。
 
 ```sh
 flutter clean
@@ -82,5 +82,6 @@ flutter build ipa --release --export-options-plist="$HOME/ExportOptions.plist"
 
 - `pod install` で失敗する: `flutter pub get` を先に実行し、Xcode と CocoaPods が利用可能か確認する。
 - `No Podfile found` と表示される: `ios/Podfile` が存在するか確認し、リポジトリの変更を取得する。
+- `Unable to find a specification for webview_flutter_wkwebview depended upon by google_mobile_ads` と表示される: `pubspec.yaml` の `flutter.disable-swift-package-manager: true` を確認し、`flutter clean`、`flutter pub get` の後に `cd ios && pod install` を実行する。このエラーでは CocoaPods spec repo の更新ではなく、Swift Package Manager を無効にする必要がある。
 - 署名関連で失敗する: 署名なしビルドでは `--no-codesign` を指定する。署名付きビルドでは Bundle Identifier、Team、証明書、プロビジョニングを確認する。
 - IPA はできたが端末へ入れられない: 署名なし IPA はそのままインストールできない。利用する配布方法に対応した署名を行う。
