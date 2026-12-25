@@ -161,6 +161,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         state = state.copyWith(
           currentQueueIndex: index,
           currentSong: newSong,
+          duration: newSong.duration,
         );
         _silenceSkipTrackStartAt = null;
         _legacyStartSkipApplied = false;
@@ -404,6 +405,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       currentQueueIndex: nextStartIndex,
       currentSong: nextSong,
       position: shouldKeepPosition ? currentPosition : Duration.zero,
+      duration:
+          shouldKeepPosition ? state.duration : (nextSong?.duration ?? Duration.zero),
       isPlaying: false, // 一度停止状態にして、再生準備完了後に再開
       lrcLines: const [],
     );
@@ -1101,14 +1104,11 @@ class LibraryViewModel extends StateNotifier<LibraryState> {
 
   /// 楽曲を削除
   Future<void> deleteSong(String songId) async {
-    try {
-      await _libraryUseCase.deleteSong(songId);
-      state = state.copyWith(
-        songs: state.songs.where((s) => s.id != songId).toList(),
-      );
-    } catch (e) {
-      state = state.copyWith(error: e.toString());
-    }
+    await _libraryUseCase.deleteSong(songId);
+    state = state.copyWith(
+      songs: state.songs.where((s) => s.id != songId).toList(),
+    );
+    await loadLibrary();
   }
 }
 
@@ -1193,12 +1193,16 @@ class PlaylistViewModel extends StateNotifier<PlaylistState> {
 
   /// プレイリストから曲を削除
   Future<void> removeSongFromPlaylist(String playlistId, String songId) async {
-    try {
-      await _playlistUseCase.removeSongFromPlaylist(playlistId, songId);
-      await loadPlaylists();
-    } catch (e) {
-      state = state.copyWith(error: e.toString());
-    }
+    await _playlistUseCase.removeSongFromPlaylist(playlistId, songId);
+    state = state.copyWith(
+      playlists: state.playlists.map((playlist) {
+        if (playlist.id != playlistId) return playlist;
+        return playlist.copyWith(
+          songIds: playlist.songIds.where((id) => id != songId).toList(),
+        );
+      }).toList(),
+    );
+    await loadPlaylists();
   }
 
   /// プレイリストを削除

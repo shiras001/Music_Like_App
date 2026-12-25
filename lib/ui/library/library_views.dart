@@ -85,10 +85,14 @@ extension _LibraryTabViews on _LibraryTabState {
                           .clamp(0, labels.length - 1)
                           .toInt();
                       final label = labels[index];
+                      const popupSize = 72.0;
+                      final maxPopupTop = constraints.maxHeight > popupSize
+                          ? constraints.maxHeight - popupSize
+                          : 0.0;
                       updateJumpBarPopup(
                         label,
-                        top: (position.dy - 18)
-                            .clamp(0, constraints.maxHeight - 36)
+                        top: (position.dy - popupSize / 2)
+                            .clamp(0.0, maxPopupTop)
                             .toDouble(),
                       );
                       _jumpBarPopupTimer?.cancel();
@@ -176,12 +180,12 @@ extension _LibraryTabViews on _LibraryTabState {
                             top: _jumpBarPopupTop,
                             child: IgnorePointer(
                               child: Container(
-                                width: 56,
-                                height: 48,
+                                width: 72,
+                                height: 72,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(18),
+                                  borderRadius: BorderRadius.circular(24),
                                 ),
                                 child: Text(
                                   _jumpBarPopupLabel!,
@@ -189,7 +193,7 @@ extension _LibraryTabViews on _LibraryTabState {
                                     color:
                                         Theme.of(context).colorScheme.onPrimary,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 24,
+                                    fontSize: 36,
                                   ),
                                 ),
                               ),

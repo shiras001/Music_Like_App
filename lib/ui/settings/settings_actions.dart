@@ -1,37 +1,51 @@
 part of '../app_ui.dart';
 
-Future<String?> _persistPickedFile(PlatformFile file,
+Future<String> _persistPickedFile(PlatformFile file,
     {required String subdirectory}) async {
-  try {
-    final docsDir = await getApplicationDocumentsDirectory();
-    final targetDir = Directory(p.join(docsDir.path, subdirectory));
-    if (!targetDir.existsSync()) {
-      await targetDir.create(recursive: true);
-    }
-    final importDir = Directory(p.join(
-      targetDir.path,
-      '${p.basenameWithoutExtension(file.name)}_${DateTime.now().microsecondsSinceEpoch}',
-    ));
-    await importDir.create(recursive: true);
-    final targetPath = p.join(importDir.path, p.basename(file.name));
+  final docsDir = await getApplicationDocumentsDirectory();
+  final targetDir = Directory(p.join(docsDir.path, subdirectory));
+  if (!targetDir.existsSync()) {
+    await targetDir.create(recursive: true);
+  }
+  final importDir = Directory(p.join(
+    targetDir.path,
+    '${p.basenameWithoutExtension(file.name)}_${DateTime.now().microsecondsSinceEpoch}',
+  ));
+  await importDir.create(recursive: true);
+  final targetPath = p.join(importDir.path, p.basename(file.name));
 
-    if (file.path != null) {
+  if (file.path != null) {
+    try {
       final source = File(file.path!);
       if (source.existsSync()) {
         await source.copy(targetPath);
         return targetPath;
       }
+    } catch (e) {
+      debugPrint('[iOS Import] 元ファイルをコピーできないためreadStreamを使用: ${file.name}: $e');
     }
-
-    final stream = file.readStream;
-    if (stream == null) return null;
-    final sink = File(targetPath).openWrite();
-    await stream.pipe(sink);
-    return targetPath;
-  } catch (e) {
-    debugPrint('[iOS Import] ファイル保存失敗: ${file.name}: $e');
-    return null;
   }
+
+  final stream = file.readStream;
+  if (stream == null) {
+    throw FileSystemException(
+      '選択ファイルのパスと読み取りストリームを取得できません',
+      file.path ?? file.name,
+    );
+  }
+  final targetFile = File(targetPath);
+  final sink = targetFile.openWrite();
+  try {
+    await sink.addStream(stream);
+  } catch (_) {
+    await sink.close();
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
+    rethrow;
+  }
+  await sink.close();
+  return targetPath;
 }
 
 extension _SettingsActions on _SettingsTab {
@@ -139,10 +153,9 @@ extension _SettingsActions on _SettingsTab {
           String? audioPath = audioFile.path;
           if (Platform.isIOS) {
             audioPath = await _persistPickedFile(
-                  audioFile,
-                  subdirectory: 'Music Like/Imported',
-                ) ??
-                audioPath;
+              audioFile,
+              subdirectory: 'Music Like/Imported',
+            );
           }
           if (audioPath != null) {
             audioPaths.add(audioPath);
@@ -166,10 +179,9 @@ extension _SettingsActions on _SettingsTab {
           String? lrcPath = lrcFile.path;
           if (Platform.isIOS) {
             lrcPath = await _persistPickedFile(
-                  lrcFile,
-                  subdirectory: 'Music Like/Lyrics',
-                ) ??
-                lrcPath;
+              lrcFile,
+              subdirectory: 'Music Like/Lyrics',
+            );
           }
           final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
           if (needsCopy) {
@@ -335,10 +347,9 @@ extension _SettingsActions on _SettingsTab {
         String? audioPath = audioFile.path;
         if (Platform.isIOS) {
           audioPath = await _persistPickedFile(
-                audioFile,
-                subdirectory: 'Music Like/Imported',
-              ) ??
-              audioPath;
+            audioFile,
+            subdirectory: 'Music Like/Imported',
+          );
         }
         if (audioPath != null) {
           audioPaths.add(audioPath);
@@ -362,10 +373,9 @@ extension _SettingsActions on _SettingsTab {
         String? lrcPath = lrcFile.path;
         if (Platform.isIOS) {
           lrcPath = await _persistPickedFile(
-                lrcFile,
-                subdirectory: 'Music Like/Lyrics',
-              ) ??
-              lrcPath;
+            lrcFile,
+            subdirectory: 'Music Like/Lyrics',
+          );
         }
         final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
         if (needsCopy) {

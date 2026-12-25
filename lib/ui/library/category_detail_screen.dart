@@ -438,57 +438,75 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   // 削除確認ダイアログを表示
                   showDialog(
                     context: context,
-                    builder: (context) => AlertDialog(
-                      backgroundColor: Theme.of(context).colorScheme.surface,
+                    builder: (dialogContext) => AlertDialog(
+                      backgroundColor:
+                          Theme.of(dialogContext).colorScheme.surface,
                       title: Text(
                         type == CategoryDetailType.playlist
-                            ? _t(context,
+                            ? _t(dialogContext,
                                 ja: 'プレイリストから削除', en: 'Remove from playlist')
                             : '削除確認',
                         style: TextStyle(
-                            color:
-                                Theme.of(context).textTheme.bodyMedium?.color),
+                            color: Theme.of(dialogContext)
+                                .textTheme
+                                .bodyMedium
+                                ?.color),
                       ),
                       content: Text(
                         type == CategoryDetailType.playlist
                             ? '「${song.title}」をこのプレイリストから削除しますか？'
                             : '「${song.title}」を削除してもよろしいですか？',
                         style: TextStyle(
-                            color:
-                                Theme.of(context).textTheme.bodyMedium?.color),
+                            color: Theme.of(dialogContext)
+                                .textTheme
+                                .bodyMedium
+                                ?.color),
                       ),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: () => Navigator.pop(dialogContext),
                           child: Text(l10n.commonCancel,
                               style: TextStyle(
-                                  color:
-                                      Theme.of(context).colorScheme.primary)),
+                                  color: Theme.of(dialogContext)
+                                      .colorScheme
+                                      .primary)),
                         ),
                         TextButton(
                           onPressed: () async {
-                            Navigator.pop(context);
-                            if (type == CategoryDetailType.playlist) {
-                              if (playlistId != null) {
+                            Navigator.pop(dialogContext);
+                            try {
+                              if (type == CategoryDetailType.playlist) {
+                                if (playlistId != null) {
+                                  await ref
+                                      .read(playlistViewModelProvider.notifier)
+                                      .removeSongFromPlaylist(
+                                          playlistId!, song.id);
+                                }
+                              } else {
                                 await ref
-                                    .read(playlistViewModelProvider.notifier)
-                                    .removeSongFromPlaylist(
-                                        playlistId!, song.id);
+                                    .read(libraryViewModelProvider.notifier)
+                                    .deleteSong(song.id);
                               }
-                            } else {
-                              await ref
-                                  .read(libraryViewModelProvider.notifier)
-                                  .deleteSong(song.id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      type == CategoryDetailType.playlist
+                                          ? '「${song.title}」をプレイリストから削除しました'
+                                          : '「${song.title}」を削除しました',
+                                    ),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('削除に失敗しました: $e'),
+                                  ),
+                                );
+                              }
                             }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  type == CategoryDetailType.playlist
-                                      ? '「${song.title}」をプレイリストから削除しました'
-                                      : '「${song.title}」を削除しました',
-                                ),
-                              ),
-                            );
                           },
                           child: const Text('削除',
                               style: TextStyle(color: Colors.red)),

@@ -112,11 +112,19 @@ extension _LibraryTabDialogs on _LibraryTabState {
                           child: Text(l10n.commonCancel),
                         ),
                         TextButton(
-                          onPressed: () {
+                          onPressed: () async {
                             Navigator.pop(dialogContext);
-                            ref
-                                .read(libraryViewModelProvider.notifier)
-                                .deleteSong(song.id);
+                            try {
+                              await ref
+                                  .read(libraryViewModelProvider.notifier)
+                                  .deleteSong(song.id);
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                  SnackBar(content: Text('削除に失敗しました: $e')),
+                                );
+                              }
+                            }
                           },
                           child: Text(l10n.commonDelete,
                               style: const TextStyle(color: Colors.red)),
