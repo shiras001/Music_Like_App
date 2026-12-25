@@ -17,7 +17,7 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
     with _FullPlayerHelpers {
   bool _showLyrics = true; // 歌詞表示フラグ
   bool _showBottomButtons = true; // 再生ボタン下のボタン列の表示フラグ
-  bool _showLandscapeControls = true;
+  bool _showLandscapeControls = false;
   String? _lastLoadedSongId; // 最後に読み込んだ曲のID
   int _lyricsRenderToken = 0;
   int _adjustOffsetMs = 0;

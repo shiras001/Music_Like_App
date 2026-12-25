@@ -389,7 +389,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     }
 
     final nextSong = queue.isNotEmpty ? queue[nextStartIndex] : null;
-    await _videoPlaybackCoordinator.muteAudioForVideoSource(nextSong);
+    await _videoPlaybackCoordinator.prepareAudioForVideoSource(nextSong);
 
     // State を更新（位置は保持するか、新規開始かで判定）
     final shouldKeepPosition = startIndex == null &&
@@ -865,7 +865,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
     if (sources.isNotEmpty) {
       await _videoPlaybackCoordinator
-          .muteAudioForVideoSource(state.currentSong);
+          .prepareAudioForVideoSource(state.currentSong);
       final concat = ConcatenatingAudioSource(children: sources);
       _queueSource = concat;
       try {

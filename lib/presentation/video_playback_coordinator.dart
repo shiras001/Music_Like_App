@@ -53,12 +53,11 @@ class VideoPlaybackCoordinator {
       return;
     }
 
-    // MP4ではjust_audioを無音のキュー時計として使い、動画側の音声を出力する。
-    final audioMuted = await _setAudioVolume(0);
+    // 音声はjust_audioから出力し、VideoPlayerは映像表示に限定する。
+    final audioReady = await _setAudioVolume(1);
     if (generation != _generation) return;
-    if (!audioMuted) {
+    if (!audioReady) {
       await _releaseController();
-      await _setAudioVolume(1);
       return;
     }
 
@@ -87,7 +86,7 @@ class VideoPlaybackCoordinator {
         return;
       }
 
-      await controller.setVolume(1);
+      await controller.setVolume(0);
       await controller.setPlaybackSpeed(_audioPlayer.speed);
       await controller.setLooping(_audioPlayer.loopMode == LoopMode.one);
       await controller.seekTo(_boundedPosition(_audioPlayer.position, controller));
@@ -113,9 +112,9 @@ class VideoPlaybackCoordinator {
     }
   }
 
-  Future<void> muteAudioForVideoSource(Song? song) async {
+  Future<void> prepareAudioForVideoSource(Song? song) async {
     if (song != null && song.isVideo && song.localPath != null) {
-      await _setAudioVolume(0);
+      await _setAudioVolume(1);
     }
   }
 
