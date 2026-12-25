@@ -75,7 +75,7 @@ class VideoPlaybackCoordinator {
       File(song.localPath!),
       videoPlayerOptions: VideoPlayerOptions(
         allowBackgroundPlayback: false,
-        mixWithOthers: true,
+        mixWithOthers: false,
       ),
     );
 

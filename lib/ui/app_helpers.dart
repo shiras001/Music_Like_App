@@ -30,12 +30,78 @@ String _t(
   return en;
 }
 
+Future<void> _showSongDownloadDialog(
+  BuildContext context,
+  Song song,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.download),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.audiotrack),
+            title: Text(_t(context,
+                ja: '曲をダウンロード',
+                en: 'Download song',
+                zh: '下载歌曲',
+                ko: '곡 다운로드',
+                ru: 'Скачать трек')),
+            onTap: () async {
+              Navigator.pop(dialogContext);
+              final sourcePath = song.localPath;
+              if (sourcePath == null) return;
+              final source = File(sourcePath);
+              if (!await source.exists()) return;
+              await FilePicker.platform.saveFile(
+                dialogTitle: l10n.download,
+                fileName: p.basename(sourcePath),
+                bytes: await source.readAsBytes(),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.lyrics),
+            title: Text(_t(context,
+                ja: '歌詞をダウンロード',
+                en: 'Download lyrics',
+                zh: '下载歌词',
+                ko: '가사 다운로드',
+                ru: 'Скачать текст')),
+            onTap: () async {
+              Navigator.pop(dialogContext);
+              final lyricsPath = song.lyricsPath;
+              if (lyricsPath == null) return;
+              final file = File(lyricsPath);
+              if (!await file.exists()) return;
+              await FilePicker.platform.saveFile(
+                dialogTitle: l10n.download,
+                fileName: p.basename(lyricsPath),
+                bytes: await file.readAsBytes(),
+              );
+            },
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.commonCancel),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 // サムネイルクロップ画面を表示
-Future<String?> _showImageCropperDialog(BuildContext context, String imagePath) async {
+Future<String?> _showImageCropperDialog(
+    BuildContext context, String imagePath) async {
   try {
     final themeBackgroundColor = Theme.of(context).scaffoldBackgroundColor;
-    final themeTextColor = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
-    
+    final themeTextColor =
+        Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
+
     final result = await Navigator.push<ThumbnailCropResult>(
       context,
       MaterialPageRoute(
@@ -86,8 +152,12 @@ Future<bool> ensureStorageAndAudioPermissions(BuildContext context) async {
             title: const Text('通知権限の許可'),
             content: const Text('広告表示や再生通知のために通知権限が必要な場合があります。許可しますか？'),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('キャンセル')),
-              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('OK')),
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('キャンセル')),
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('OK')),
             ],
           ),
         );
@@ -109,8 +179,12 @@ Future<bool> ensureStorageAndAudioPermissions(BuildContext context) async {
         title: const Text('ストレージ権限の許可'),
         content: const Text('音楽ファイルや歌詞ファイルの読み込みのためにストレージアクセスを許可してください。'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('キャンセル')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('OK')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('キャンセル')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('OK')),
         ],
       ),
     );

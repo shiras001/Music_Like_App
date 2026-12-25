@@ -83,50 +83,103 @@ extension _LibraryTabViews on _LibraryTabState {
             },
           ),
         ),
-        Container(
+        SizedBox(
           width: 44,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border(
-              left: BorderSide(
-                color: Theme.of(context).dividerColor,
-                width: 0.5,
-              ),
-            ),
-          ),
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            itemCount: labels.length,
-            itemBuilder: (context, index) {
-              final label = labels[index];
-              return SizedBox(
-                height: 28,
-                child: TextButton(
-                  onPressed: () {
-                    final targetIndex = songs.indexWhere(
-                      (song) => _readingInitial(song.title) == label,
-                    );
-                    if (targetIndex < 0) return;
-                    final offset = (targetIndex * 66).toDouble();
-                    _songsScrollController.animateTo(
-                      offset,
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                    );
-                  },
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(44, 28),
-                    padding: EdgeInsets.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final itemHeight = constraints.maxHeight / labels.length;
+              return Stack(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      border: Border(
+                        left: BorderSide(
+                          color: Theme.of(context).dividerColor,
+                          width: 0.5,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (details) {
+                      final index =
+                          ((details.localPosition.dy / itemHeight).floor())
+                              .clamp(0, labels.length - 1)
+                              .toInt();
+                      final label = labels[index];
+                      updateJumpBarPopup(
+                        label,
+                        top: (details.localPosition.dy - 18)
+                            .clamp(0, constraints.maxHeight - 36)
+                            .toDouble(),
+                      );
+                      _jumpBarPopupTimer?.cancel();
+                      _jumpBarPopupTimer =
+                          Timer(const Duration(milliseconds: 700), () {
+                        if (mounted) {
+                          updateJumpBarPopup(null);
+                        }
+                      });
+
+                      final targetIndex = songs.indexWhere(
+                        (song) => _readingInitial(song.title) == label,
+                      );
+                      if (targetIndex < 0) return;
+                      _songsScrollController.animateTo(
+                        (targetIndex * 66).toDouble(),
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                      );
+                    },
+                    child: Column(
+                      children: List.generate(labels.length, (index) {
+                        final label = labels[index];
+                        return SizedBox(
+                          height: itemHeight,
+                          width: 44,
+                          child: Center(
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: itemHeight < 14 ? 9 : 11,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.color,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  if (_jumpBarPopupLabel != null)
+                    Positioned(
+                      right: 52,
+                      top: _jumpBarPopupTop,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 42,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Text(
+                            _jumpBarPopupLabel!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               );
             },
           ),

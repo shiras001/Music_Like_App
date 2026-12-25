@@ -41,7 +41,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
             pinned: true,
             backgroundColor: Theme.of(context).colorScheme.surface,
             leading: IconButton(
-              icon: Icon(Icons.arrow_back, color: Theme.of(context).iconTheme.color),
+              icon: Icon(Icons.arrow_back,
+                  color: Theme.of(context).iconTheme.color),
               onPressed: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -80,7 +81,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
                           Text(
                             title,
                             style: TextStyle(
-                              color: Theme.of(context).textTheme.bodyMedium?.color,
+                              color:
+                                  Theme.of(context).textTheme.bodyMedium?.color,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                             ),
@@ -91,7 +93,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             l10n.songCount(songs.length),
-                            style: const TextStyle(color: Colors.grey, fontSize: 14),
+                            style: const TextStyle(
+                                color: Colors.grey, fontSize: 14),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -115,13 +118,19 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       onPressed: () {
                         _tapFeedback(context);
                         if (songs.isNotEmpty) {
-                          ref.read(playerViewModelProvider.notifier).setQueue(songs, startIndex: 0);
+                          ref
+                              .read(playerViewModelProvider.notifier)
+                              .setQueue(songs, startIndex: 0);
                         }
                       },
-                      icon: Icon(Icons.play_arrow, color: Theme.of(context).iconTheme.color),
+                      icon: Icon(Icons.play_arrow,
+                          color: Theme.of(context).iconTheme.color),
                       label: Text(
                         l10n.commonPlay,
-                        style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 16),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).textTheme.bodyMedium?.color,
+                            fontSize: 16),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _secondaryActionButtonColor,
@@ -139,14 +148,22 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       onPressed: () {
                         _tapFeedback(context);
                         if (songs.isNotEmpty) {
-                          ref.read(playerViewModelProvider.notifier).setQueue(songs, startIndex: 0);
-                          ref.read(playerViewModelProvider.notifier).toggleShuffle();
+                          ref
+                              .read(playerViewModelProvider.notifier)
+                              .setQueue(songs, startIndex: 0);
+                          ref
+                              .read(playerViewModelProvider.notifier)
+                              .toggleShuffle();
                         }
                       },
-                      icon: Icon(Icons.shuffle, color: Theme.of(context).iconTheme.color),
+                      icon: Icon(Icons.shuffle,
+                          color: Theme.of(context).iconTheme.color),
                       label: Text(
                         l10n.commonShuffle,
-                        style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 16),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).textTheme.bodyMedium?.color,
+                            fontSize: 16),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _secondaryActionButtonColor,
@@ -172,21 +189,26 @@ class _CategoryDetailScreen extends ConsumerWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: song.artworkUrl != null
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: song.artworkUrl!.startsWith('http')
-                                ? Image.network(song.artworkUrl!, fit: BoxFit.cover)
-                                : Image.file(File(song.artworkUrl!), fit: BoxFit.cover),
+                                ? Image.network(song.artworkUrl!,
+                                    fit: BoxFit.cover)
+                                : Image.file(File(song.artworkUrl!),
+                                    fit: BoxFit.cover),
                           )
-                        : Icon(Icons.music_note, color: Theme.of(context).iconTheme.color, size: 16),
+                        : Icon(Icons.music_note,
+                            color: Theme.of(context).iconTheme.color, size: 16),
                   ),
                   title: Text(
                     song.title,
-                    style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -202,7 +224,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   ),
                   onTap: () {
                     _tapFeedback(context);
-                    ref.read(playerViewModelProvider.notifier).setQueue(songs, startIndex: index, autoPlay: true);
+                    ref
+                        .read(playerViewModelProvider.notifier)
+                        .setQueue(songs, startIndex: index, autoPlay: true);
                   },
                   onLongPress: () {
                     _tapFeedback(context);
@@ -225,7 +249,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
       height: 90,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: type == CategoryDetailType.artist ? BorderRadius.circular(45) : BorderRadius.circular(8),
+        borderRadius: type == CategoryDetailType.artist
+            ? BorderRadius.circular(45)
+            : BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha((0.3 * 255).round()),
@@ -236,7 +262,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
       ),
       child: artworkUrl != null
           ? ClipRRect(
-              borderRadius: type == CategoryDetailType.artist ? BorderRadius.circular(90) : BorderRadius.circular(8),
+              borderRadius: type == CategoryDetailType.artist
+                  ? BorderRadius.circular(90)
+                  : BorderRadius.circular(8),
               child: artworkUrl!.startsWith('http')
                   ? Image.network(artworkUrl!, fit: BoxFit.cover)
                   : Image.file(File(artworkUrl!), fit: BoxFit.cover),
@@ -265,7 +293,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
     return '${minutes.toString()}:${twoDigits(seconds)}';
   }
 
-  void _showSongContextMenu(BuildContext context, WidgetRef ref, Song song, List<Song> allSongs) {
+  void _showSongContextMenu(
+      BuildContext context, WidgetRef ref, Song song, List<Song> allSongs) {
     final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
@@ -275,8 +304,11 @@ class _CategoryDetailScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.playlist_play, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.playNext, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              leading: Icon(Icons.playlist_play,
+                  color: Theme.of(context).iconTheme.color),
+              title: Text(l10n.playNext,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               onTap: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -291,8 +323,11 @@ class _CategoryDetailScreen extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: Icon(Icons.playlist_add, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.addToPlaylist, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              leading: Icon(Icons.playlist_add,
+                  color: Theme.of(context).iconTheme.color),
+              title: Text(l10n.addToPlaylist,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               onTap: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -300,8 +335,11 @@ class _CategoryDetailScreen extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: Icon(Icons.lyrics, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.editLyrics, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              leading:
+                  Icon(Icons.lyrics, color: Theme.of(context).iconTheme.color),
+              title: Text(l10n.editLyrics,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               onTap: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -309,8 +347,11 @@ class _CategoryDetailScreen extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.editSongInfo, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              leading:
+                  Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
+              title: Text(l10n.editSongInfo,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               onTap: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -318,8 +359,30 @@ class _CategoryDetailScreen extends ConsumerWidget {
               },
             ),
             ListTile(
+              leading: Icon(Icons.download,
+                  color: Theme.of(context).iconTheme.color),
+              title: Text(l10n.download,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
+              onTap: () {
+                _tapFeedback(context);
+                Navigator.pop(context);
+                _showSongDownloadDialog(context, song);
+              },
+            ),
+            ListTile(
               leading: Icon(Icons.delete, color: Colors.red),
-              title: Text(l10n.commonDelete, style: const TextStyle(color: Colors.red)),
+              title: Text(
+                type == CategoryDetailType.playlist
+                    ? _t(context,
+                        ja: 'プレイリストから削除',
+                        en: 'Remove from playlist',
+                        zh: '从播放列表移除',
+                        ko: '재생목록에서 제거',
+                        ru: 'Удалить из плейлиста')
+                    : l10n.commonDelete,
+                style: const TextStyle(color: Colors.red),
+              ),
               onTap: () {
                 _tapFeedback(context);
                 Navigator.pop(context);
@@ -329,27 +392,62 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   builder: (context) => AlertDialog(
                     backgroundColor: Theme.of(context).colorScheme.surface,
                     title: Text(
-                      '削除確認',
-                      style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+                      type == CategoryDetailType.playlist
+                          ? _t(context,
+                              ja: 'プレイリストから削除', en: 'Remove from playlist')
+                          : '削除確認',
+                      style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyMedium?.color),
                     ),
                     content: Text(
-                      '「${song.title}」を削除してもよろしいですか？',
-                      style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+                      type == CategoryDetailType.playlist
+                          ? '「${song.title}」をこのプレイリストから削除しますか？'
+                          : '「${song.title}」を削除してもよろしいですか？',
+                      style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyMedium?.color),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(l10n.commonCancel, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                        child: Text(l10n.commonCancel,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary)),
                       ),
                       TextButton(
                         onPressed: () {
                           Navigator.pop(context);
-                          ref.read(libraryViewModelProvider.notifier).deleteSong(song.id);
+                          if (type == CategoryDetailType.playlist) {
+                            final playlists =
+                                ref.read(playlistViewModelProvider).playlists;
+                            Playlist? playlist;
+                            for (final item in playlists) {
+                              if (item.name == title) {
+                                playlist = item;
+                                break;
+                              }
+                            }
+                            if (playlist != null) {
+                              ref
+                                  .read(playlistViewModelProvider.notifier)
+                                  .removeSongFromPlaylist(playlist.id, song.id);
+                            }
+                          } else {
+                            ref
+                                .read(libraryViewModelProvider.notifier)
+                                .deleteSong(song.id);
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('「${song.title}」を削除しました')),
+                            SnackBar(
+                              content: Text(
+                                type == CategoryDetailType.playlist
+                                    ? '「${song.title}」をプレイリストから削除しました'
+                                    : '「${song.title}」を削除しました',
+                              ),
+                            ),
                           );
                         },
-                        child: const Text('削除', style: TextStyle(color: Colors.red)),
+                        child: const Text('削除',
+                            style: TextStyle(color: Colors.red)),
                       ),
                     ],
                   ),
@@ -368,7 +466,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
       context: context,
       builder: (context) => SimpleDialog(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        title: Text(l10n.editLyrics, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+        title: Text(l10n.editLyrics,
+            style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color)),
         children: [
           SimpleDialogOption(
             onPressed: () async {
@@ -386,7 +486,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 );
                 return;
               }
-              ref.read(playerViewModelProvider.notifier).setQueue([song], startIndex: 0, autoPlay: true);
+              ref
+                  .read(playerViewModelProvider.notifier)
+                  .setQueue([song], startIndex: 0, autoPlay: true);
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
@@ -401,7 +503,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _showAddToPlaylistDialog(BuildContext context, WidgetRef ref, Song song) {
+  void _showAddToPlaylistDialog(
+      BuildContext context, WidgetRef ref, Song song) {
     final l10n = AppLocalizations.of(context)!;
     final playlists = ref.read(playlistViewModelProvider).playlists;
 
@@ -409,7 +512,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        title: Text(l10n.addToPlaylistTitle, style: const TextStyle(color: Colors.white)),
+        title: Text(l10n.addToPlaylistTitle,
+            style: const TextStyle(color: Colors.white)),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView(
@@ -417,7 +521,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
             children: [
               // 新規作成オプション
               ListTile(
-                leading: Icon(Icons.add_circle, color: Theme.of(context).scaffoldBackgroundColor),
+                leading: Icon(Icons.add_circle,
+                    color: Theme.of(context).scaffoldBackgroundColor),
                 title: Text(
                   l10n.createNewPlaylist,
                   style: TextStyle(
@@ -440,10 +545,15 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 ),
               ...playlists.map((playlist) {
                 return ListTile(
-                  title: Text(playlist.name, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  title: Text(playlist.name,
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).textTheme.bodyMedium?.color)),
                   onTap: () {
                     Navigator.pop(context);
-                    ref.read(playlistViewModelProvider.notifier).addSongToPlaylist(playlist.id, song.id);
+                    ref
+                        .read(playlistViewModelProvider.notifier)
+                        .addSongToPlaylist(playlist.id, song.id);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -460,14 +570,16 @@ class _CategoryDetailScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(l10n.commonCancel, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            child: Text(l10n.commonCancel,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
         ],
       ),
     );
   }
 
-  void _showCreatePlaylistDialog(BuildContext context, WidgetRef ref, Song song) {
+  void _showCreatePlaylistDialog(
+      BuildContext context, WidgetRef ref, Song song) {
     final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController();
 
@@ -477,11 +589,13 @@ class _CategoryDetailScreen extends ConsumerWidget {
         backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           l10n.createPlaylist,
-          style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+          style:
+              TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
         ),
         content: TextField(
           controller: nameController,
-          style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
+          style:
+              TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
           decoration: InputDecoration(
             hintText: l10n.playlistNameHint,
             hintStyle: TextStyle(color: Colors.grey[400]),
@@ -489,7 +603,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
               borderSide: BorderSide(color: Colors.grey[600]!),
             ),
             focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+              borderSide:
+                  BorderSide(color: Theme.of(context).colorScheme.primary),
             ),
           ),
           cursorColor: Theme.of(context).colorScheme.primary,
@@ -497,16 +612,22 @@ class _CategoryDetailScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(l10n.commonCancel, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            child: Text(l10n.commonCancel,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
           TextButton(
             onPressed: () {
               if (nameController.text.isNotEmpty) {
                 Navigator.pop(context);
                 // プレイリスト作成と曲追加
-                ref.read(playlistViewModelProvider.notifier).createPlaylist(nameController.text).then((playlistId) {
+                ref
+                    .read(playlistViewModelProvider.notifier)
+                    .createPlaylist(nameController.text)
+                    .then((playlistId) {
                   if (playlistId != null) {
-                    ref.read(playlistViewModelProvider.notifier).addSongToPlaylist(playlistId, song.id);
+                    ref
+                        .read(playlistViewModelProvider.notifier)
+                        .addSongToPlaylist(playlistId, song.id);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -518,14 +639,16 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 });
               }
             },
-            child: Text(l10n.commonSave, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            child: Text(l10n.commonSave,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _showEditMetadataDialog(BuildContext context, WidgetRef ref, Song song) async {
+  Future<void> _showEditMetadataDialog(
+      BuildContext context, WidgetRef ref, Song song) async {
     final l10n = AppLocalizations.of(context)!;
     final titleController = TextEditingController(text: song.title);
     final artistController = TextEditingController(text: song.artist);
@@ -537,7 +660,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setState) => AlertDialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          title: Text(l10n.editSongInfo, style: const TextStyle(color: Colors.white)),
+          title: Text(l10n.editSongInfo,
+              style: const TextStyle(color: Colors.white)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -548,7 +672,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: selectedArtworkPath != null
@@ -558,22 +684,34 @@ class _CategoryDetailScreen extends ConsumerWidget {
                                 if (!dialogContext.mounted) return;
                                 final path = selectedArtworkPath;
                                 if (path == null || path.isEmpty) {
-                                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                                    SnackBar(content: Text(AppLocalizations.of(dialogContext)!.selectImageFirst)),
+                                  ScaffoldMessenger.of(dialogContext)
+                                      .showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                            AppLocalizations.of(dialogContext)!
+                                                .selectImageFirst)),
                                   );
                                   return;
                                 }
                                 if (path.startsWith('http')) return;
                                 final file = File(path);
                                 if (!file.existsSync()) {
-                                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                                    SnackBar(content: Text(AppLocalizations.of(dialogContext)!.selectImageFirst)),
+                                  ScaffoldMessenger.of(dialogContext)
+                                      .showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                            AppLocalizations.of(dialogContext)!
+                                                .selectImageFirst)),
                                   );
                                   return;
                                 }
-                                final cropped = await _showImageCropperDialog(dialogContext, path);
+                                final cropped = await _showImageCropperDialog(
+                                    dialogContext, path);
                                 if (!dialogContext.mounted) return;
-                                if (cropped != null) setState(() { selectedArtworkPath = cropped; });
+                                if (cropped != null)
+                                  setState(() {
+                                    selectedArtworkPath = cropped;
+                                  });
                               },
                               onLongPress: () async {
                                 _tapFeedback(dialogContext);
@@ -583,18 +721,28 @@ class _CategoryDetailScreen extends ConsumerWidget {
                                 if (path.startsWith('http')) return;
                                 final file = File(path);
                                 if (!file.existsSync()) {
-                                  ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(AppLocalizations.of(dialogContext)!.selectImageFirst)));
+                                  ScaffoldMessenger.of(dialogContext)
+                                      .showSnackBar(SnackBar(
+                                          content: Text(AppLocalizations.of(
+                                                  dialogContext)!
+                                              .selectImageFirst)));
                                   return;
                                 }
-                                final cropped = await _showImageCropperDialog(dialogContext, selectedArtworkPath!);
+                                final cropped = await _showImageCropperDialog(
+                                    dialogContext, selectedArtworkPath!);
                                 if (!dialogContext.mounted) return;
-                                if (cropped != null) setState(() { selectedArtworkPath = cropped; });
+                                if (cropped != null)
+                                  setState(() {
+                                    selectedArtworkPath = cropped;
+                                  });
                               },
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: selectedArtworkPath!.startsWith('http')
-                                    ? Image.network(selectedArtworkPath!, fit: BoxFit.cover)
-                                    : Image.file(File(selectedArtworkPath!), fit: BoxFit.cover),
+                                    ? Image.network(selectedArtworkPath!,
+                                        fit: BoxFit.cover)
+                                    : Image.file(File(selectedArtworkPath!),
+                                        fit: BoxFit.cover),
                               ),
                             )
                           : const Icon(Icons.music_note, color: Colors.white),
@@ -616,10 +764,14 @@ class _CategoryDetailScreen extends ConsumerWidget {
                             });
                           }
                         },
-                        icon: Icon(Icons.image, color: Theme.of(context).colorScheme.primary),
-                        label: Text(l10n.changeImage, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                        icon: Icon(Icons.image,
+                            color: Theme.of(context).colorScheme.primary),
+                        label: Text(l10n.changeImage,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary)),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                          side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary),
                         ),
                       ),
                     ),
@@ -628,7 +780,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 TextField(
                   controller: titleController,
-                  style: TextStyle(color: Theme.of(dialogContext).textTheme.bodyMedium?.color),
+                  style: TextStyle(
+                      color:
+                          Theme.of(dialogContext).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
                     labelText: l10n.titleLabel,
                     labelStyle: const TextStyle(color: Colors.grey),
@@ -636,7 +790,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       borderSide: BorderSide(color: Colors.grey[600]!),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Theme.of(dialogContext).colorScheme.primary),
+                      borderSide: BorderSide(
+                          color: Theme.of(dialogContext).colorScheme.primary),
                     ),
                   ),
                   cursorColor: Theme.of(dialogContext).colorScheme.primary,
@@ -644,7 +799,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 TextField(
                   controller: artistController,
-                  style: TextStyle(color: Theme.of(dialogContext).textTheme.bodyMedium?.color),
+                  style: TextStyle(
+                      color:
+                          Theme.of(dialogContext).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
                     labelText: l10n.artistLabel,
                     labelStyle: const TextStyle(color: Colors.grey),
@@ -652,7 +809,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       borderSide: BorderSide(color: Colors.grey[600]!),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Theme.of(dialogContext).colorScheme.primary),
+                      borderSide: BorderSide(
+                          color: Theme.of(dialogContext).colorScheme.primary),
                     ),
                   ),
                   cursorColor: Theme.of(dialogContext).colorScheme.primary,
@@ -660,7 +818,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 TextField(
                   controller: albumController,
-                  style: TextStyle(color: Theme.of(dialogContext).textTheme.bodyMedium?.color),
+                  style: TextStyle(
+                      color:
+                          Theme.of(dialogContext).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
                     labelText: l10n.albumLabel,
                     labelStyle: const TextStyle(color: Colors.grey),
@@ -668,7 +828,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
                       borderSide: BorderSide(color: Colors.grey[600]!),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Theme.of(dialogContext).colorScheme.primary),
+                      borderSide: BorderSide(
+                          color: Theme.of(dialogContext).colorScheme.primary),
                     ),
                   ),
                   cursorColor: Theme.of(dialogContext).colorScheme.primary,
@@ -679,7 +840,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.commonCancel, style: TextStyle(color: Theme.of(dialogContext).colorScheme.primary)),
+              child: Text(l10n.commonCancel,
+                  style: TextStyle(
+                      color: Theme.of(dialogContext).colorScheme.primary)),
             ),
             TextButton(
               onPressed: () async {
@@ -689,7 +852,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   try {
                     final dir = p.dirname(song.localPath!);
                     final base = p.basenameWithoutExtension(song.localPath!);
-                    final ext = p.extension(selectedArtworkPath!).isEmpty ? '.jpg' : p.extension(selectedArtworkPath!);
+                    final ext = p.extension(selectedArtworkPath!).isEmpty
+                        ? '.jpg'
+                        : p.extension(selectedArtworkPath!);
                     final destPath = p.join(dir, '${base}_cover$ext');
                     if (selectedArtworkPath! != destPath) {
                       await File(selectedArtworkPath!).copy(destPath);
@@ -699,13 +864,17 @@ class _CategoryDetailScreen extends ConsumerWidget {
                     _warningFeedback();
                     if (context.mounted) {
                       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        SnackBar(content: Text(l10n.artworkSaveFailed(e.toString()))),
+                        SnackBar(
+                            content:
+                                Text(l10n.artworkSaveFailed(e.toString()))),
                       );
                     }
                   }
                 }
 
-                await ref.read(libraryViewModelProvider.notifier).updateSongMetadata(
+                await ref
+                    .read(libraryViewModelProvider.notifier)
+                    .updateSongMetadata(
                   song.id,
                   {
                     'title': titleController.text.trim(),
@@ -722,7 +891,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   );
                 }
               },
-              child: Text(l10n.commonSave, style: TextStyle(color: Theme.of(dialogContext).colorScheme.primary)),
+              child: Text(l10n.commonSave,
+                  style: TextStyle(
+                      color: Theme.of(dialogContext).colorScheme.primary)),
             ),
           ],
         ),
@@ -730,7 +901,8 @@ class _CategoryDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showEditLyricsDialog(BuildContext context, WidgetRef ref, Song song) async {
+  Future<void> _showEditLyricsDialog(
+      BuildContext context, WidgetRef ref, Song song) async {
     final l10n = AppLocalizations.of(context)!;
     final defaultLyricsPath = song.lyricsPath ??
         (song.localPath != null
@@ -755,19 +927,27 @@ class _CategoryDetailScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-        title: Text(l10n.editLyricsLrc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+        title: Text(l10n.editLyricsLrc,
+            style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color)),
         content: SizedBox(
           width: double.maxFinite,
           child: TextField(
             controller: controller,
             maxLines: 12,
-            style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, height: 1.4),
+            style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+                height: 1.4),
             decoration: InputDecoration(
               hintText: l10n.lrcHint,
               hintStyle: TextStyle(color: Colors.grey[500]),
-              border: OutlineInputBorder(borderSide: BorderSide(color: Colors.grey[700]!)),
-              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.grey[700]!)),
-              focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(dialogContext).colorScheme.primary)),
+              border: OutlineInputBorder(
+                  borderSide: BorderSide(color: Colors.grey[700]!)),
+              enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: Colors.grey[700]!)),
+              focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(
+                      color: Theme.of(dialogContext).colorScheme.primary)),
             ),
             cursorColor: Theme.of(dialogContext).colorScheme.primary,
           ),
@@ -792,20 +972,28 @@ class _CategoryDetailScreen extends ConsumerWidget {
               if (!ok) {
                 _warningFeedback();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(_t(context, ja: 'ストレージ権限が必要です', en: 'Storage permission required', zh: '需要存储权限'))),
+                  SnackBar(
+                      content: Text(_t(context,
+                          ja: 'ストレージ権限が必要です',
+                          en: 'Storage permission required',
+                          zh: '需要存储权限'))),
                 );
                 return;
               }
               try {
                 await File(defaultLyricsPath).writeAsString(controller.text);
-                await ref.read(libraryViewModelProvider.notifier).updateSongMetadata(
+                await ref
+                    .read(libraryViewModelProvider.notifier)
+                    .updateSongMetadata(
                   song.id,
                   {
                     'localPath': song.localPath,
                     'lyricsPath': defaultLyricsPath,
                   },
                 );
-                await ref.read(playerViewModelProvider.notifier).loadLyricsFromPath(defaultLyricsPath);
+                await ref
+                    .read(playerViewModelProvider.notifier)
+                    .loadLyricsFromPath(defaultLyricsPath);
                 _successFeedback();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

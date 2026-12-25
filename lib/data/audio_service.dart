@@ -1,18 +1,20 @@
 /// オーディオサービス - MediaSession と バックグラウンド再生制御
-/// 
+///
 /// iOS: MPRemoteCommandCenter でロック画面/通知を制御
 /// Android: MediaSession で通知を表示
 
 import 'package:audio_service/audio_service.dart' as audio_service;
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import '../domain/entities.dart';
 
 /// オーディオサービスを初期化・管理するクラス
 class AudioServiceManager {
   static final AudioServiceManager _instance = AudioServiceManager._internal();
-  
+
   late audio_service.AudioHandler _audioHandler;
   bool _isInitialized = false;
+
   /// 初期化済みフラグの外部参照用
   bool get isInitialized => _isInitialized;
   Future<void>? _initFuture;
@@ -32,6 +34,9 @@ class AudioServiceManager {
     _initFuture = () async {
       try {
         print('[AudioService] init - starting AudioService.init with config');
+        final session = await AudioSession.instance;
+        await session.configure(const AudioSessionConfiguration.music());
+        await session.setActive(true);
         _audioHandler = await audio_service.AudioService.init(
           builder: () => _AudioServiceHandler(audioPlayer),
           config: const audio_service.AudioServiceConfig(
@@ -112,7 +117,8 @@ class AudioServiceManager {
 }
 
 /// AudioService ハンドラーの実装
-class _AudioServiceHandler extends audio_service.BaseAudioHandler with audio_service.SeekHandler {
+class _AudioServiceHandler extends audio_service.BaseAudioHandler
+    with audio_service.SeekHandler {
   final AudioPlayer _audioPlayer;
 
   _AudioServiceHandler(this._audioPlayer) {
@@ -189,7 +195,10 @@ class _AudioServiceHandler extends audio_service.BaseAudioHandler with audio_ser
     playbackState.add(playbackState.value.copyWith(
       controls: [
         audio_service.MediaControl.skipToPrevious,
-        if (playing) audio_service.MediaControl.pause else audio_service.MediaControl.play,
+        if (playing)
+          audio_service.MediaControl.pause
+        else
+          audio_service.MediaControl.play,
         audio_service.MediaControl.skipToNext,
       ],
       systemActions: const {
@@ -208,7 +217,8 @@ class _AudioServiceHandler extends audio_service.BaseAudioHandler with audio_ser
   }
 
   /// just_audio の ProcessingState を audio_service の AudioProcessingState に変換
-  audio_service.AudioProcessingState _mapProcessingState(ProcessingState state) {
+  audio_service.AudioProcessingState _mapProcessingState(
+      ProcessingState state) {
     switch (state) {
       case ProcessingState.idle:
         return audio_service.AudioProcessingState.idle;

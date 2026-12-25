@@ -39,6 +39,7 @@ dependencies:
   
   # 通知・ロック画面制御
   audio_service: ^0.18.0
+  audio_session: ^0.1.21
 
   # Android 13+ 通知権限リクエスト
   permission_handler: ^11.3.1

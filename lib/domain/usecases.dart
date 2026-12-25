@@ -616,7 +616,7 @@ class LocalFileImportUseCase {
     }
 
     final total = audioPaths.length;
-    final useLazyParse = lazyParse ?? total >= 2000;
+    final useLazyParse = lazyParse ?? false;
 
     // Wrap onProgress so callers see the scanner-detected total (audioPaths.length)
     void Function(ImportProgress progress)? wrappedOnProgress;

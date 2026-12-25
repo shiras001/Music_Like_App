@@ -26,6 +26,9 @@ class _LibraryTabState extends ConsumerState<_LibraryTab>
   late TabController _tabController;
   final ScrollController _songsScrollController = ScrollController();
   String _sortBy = 'title_asc'; // デフォルトはタイトル昇順
+  String? _jumpBarPopupLabel;
+  double _jumpBarPopupTop = 0;
+  Timer? _jumpBarPopupTimer;
 
   // カテゴリの表示設定
   Map<LibraryCategory, bool> _categoryVisibility = {
@@ -47,8 +50,16 @@ class _LibraryTabState extends ConsumerState<_LibraryTab>
     _loadCategoryPreferences();
   }
 
+  void updateJumpBarPopup(String? label, {double top = 0}) {
+    setState(() {
+      _jumpBarPopupLabel = label;
+      _jumpBarPopupTop = top;
+    });
+  }
+
   @override
   void dispose() {
+    _jumpBarPopupTimer?.cancel();
     _searchController.dispose();
     _debounceTimer?.cancel();
     _tabController.dispose();

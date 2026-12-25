@@ -201,7 +201,7 @@ extension _SettingsActions on _SettingsTab {
           audioPaths,
           lyricsByPath: lyricsByPath,
           batchSize: 1,
-          lazyParse: audioPaths.length >= 500,
+          lazyParse: false,
           duplicateDetection: settings.localFileSettings.duplicateDetection,
         );
 
@@ -245,28 +245,38 @@ extension _SettingsActions on _SettingsTab {
       }
       final folderPath = await FilePicker.platform.getDirectoryPath();
       if (!context.mounted) return;
-      if (folderPath == null) return;
+      if (folderPath == null) {
+        if (Platform.isIOS) {
+          debugPrint('[Folder] iOS Directory Picker が利用不可、ファイル選択へフォールバック');
+          _pushAppMessage(context, 'フォルダへアクセスできません。ファイルを個別選択します...');
+        } else {
+          return;
+        }
+      }
 
-      debugPrint('[Folder] 選択されたフォルダ: $folderPath');
+      if (folderPath != null) {
+        debugPrint('[Folder] 選択されたフォルダ: $folderPath');
 
-      // Directory に直接アクセスできる場合は従来処理
-      final directory = Directory(folderPath);
-      if (directory.existsSync()) {
-        _pushAppMessage(context, 'フォルダをスキャン中...');
-        final importResult = await importer.importFolderBatched(
-          folderPath,
-          batchSize: 1,
-          duplicateDetection: settings.localFileSettings.duplicateDetection,
-        );
+        // Directory に直接アクセスできる場合は従来処理
+        final directory = Directory(folderPath);
+        if (directory.existsSync()) {
+          _pushAppMessage(context, 'フォルダをスキャン中...');
+          final importResult = await importer.importFolderBatched(
+            folderPath,
+            batchSize: 1,
+            lazyParse: false,
+            duplicateDetection: settings.localFileSettings.duplicateDetection,
+          );
 
-        // ライブラリを更新
-        await libraryNotifier.refreshLibrary();
-        debugPrint('[Folder] ライブラリ更新完了');
+          // ライブラリを更新
+          await libraryNotifier.refreshLibrary();
+          debugPrint('[Folder] ライブラリ更新完了');
 
-        if (!context.mounted) return;
-        _pushAppMessage(context,
-            'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
-        return;
+          if (!context.mounted) return;
+          _pushAppMessage(context,
+              'インポート完了: ${importResult.imported}件 (スキップ ${importResult.skipped}件 / 失敗 ${importResult.failed}件)');
+          return;
+        }
       }
 
       // Android 14 などで content:// が返り Directory へアクセスできない場合は
