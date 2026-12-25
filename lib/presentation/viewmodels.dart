@@ -147,13 +147,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
             }
             state =
                 state.copyWith(currentSong: updatedSong, queue: updatedQueue);
-            _ref.read(libraryViewModelProvider.notifier).updateSongMetadata(
-              current.id,
-              {
-                'localPath': current.localPath,
-                'durationMs': dur.inMilliseconds,
-              },
-            );
+            _ref
+                .read(libraryViewModelProvider.notifier)
+                .updateSongDuration(current.id, dur);
           }
         }
       }
@@ -1087,6 +1083,20 @@ class LibraryViewModel extends StateNotifier<LibraryState> {
     } catch (e) {
       state = state.copyWith(error: e.toString());
     }
+  }
+
+  void updateSongDuration(String songId, Duration duration) {
+    final songs = state.songs
+        .map((song) =>
+            song.id == songId ? song.copyWith(duration: duration) : song)
+        .toList();
+    state = state.copyWith(
+      songs: _libraryUseCase.sortSongs(
+        songs,
+        sortBy: state.sortBy,
+        ascending: state.sortAscending,
+      ),
+    );
   }
 
   /// 楽曲を削除
