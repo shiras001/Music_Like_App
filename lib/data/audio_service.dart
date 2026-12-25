@@ -153,6 +153,8 @@ class _AudioServiceHandler extends audio_service.BaseAudioHandler with audio_ser
       newQueue[index] = updated;
       queue.add(newQueue);
     });
+
+    _updatePlaybackState();
   }
 
   @override

@@ -17,6 +17,7 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
     with _FullPlayerHelpers {
   bool _showLyrics = true; // 歌詞表示フラグ
   bool _showBottomButtons = true; // 再生ボタン下のボタン列の表示フラグ
+  bool _showLandscapeControls = true;
   String? _lastLoadedSongId; // 最後に読み込んだ曲のID
   int _lyricsRenderToken = 0;
   int _adjustOffsetMs = 0;
@@ -42,6 +43,11 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
 
     if (song == null) {
       return Center(child: Text(AppLocalizations.of(context)!.noSongPlaying));
+    }
+
+    if (!_isAdjustMode &&
+        MediaQuery.of(context).orientation == Orientation.landscape) {
+      return _buildLandscapePlayer(song, playerState, videoController);
     }
 
     // 曲が変わった場合、歌詞を読み込み（歌詞が無い曲はクリア）
@@ -778,5 +784,184 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
         ); // Container
       }, // builder
     ); // DraggableScrollableSheet
+  }
+
+  Widget _buildLandscapePlayer(
+    Song song,
+    PlayerState playerState,
+    VideoPlayerController? videoController,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Material(
+      color: Colors.black,
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final videoWidth =
+                math.min(constraints.maxWidth, constraints.maxHeight * 16 / 9);
+            final videoHeight = videoWidth * 9 / 16;
+
+            return Center(
+              child: SizedBox(
+                width: videoWidth,
+                height: videoHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        _tapFeedback(context);
+                        setState(() {
+                          _showLandscapeControls = !_showLandscapeControls;
+                        });
+                      },
+                      child: ColoredBox(
+                        color: Colors.black,
+                        child: _buildVideoArtworkContent(
+                          controller: videoController,
+                          fallback: song.artworkUrl == null
+                              ? const Center(
+                                  child: Icon(
+                                    Icons.music_note,
+                                    color: Colors.white,
+                                    size: 96,
+                                  ),
+                                )
+                              : song.artworkUrl!.startsWith('http')
+                                  ? _ArtworkImage(
+                                      imageProvider:
+                                          NetworkImage(song.artworkUrl!),
+                                      forceContain: true,
+                                    )
+                                  : _ArtworkImage(
+                                      imageProvider:
+                                          FileImage(File(song.artworkUrl!)),
+                                      forceContain: true,
+                                    ),
+                        ),
+                      ),
+                    ),
+                    IgnorePointer(
+                      ignoring: !_showLandscapeControls,
+                      child: AnimatedOpacity(
+                        opacity: _showLandscapeControls ? 1 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              child: IconButton(
+                                tooltip: l10n.close,
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                                icon: const Icon(Icons.close),
+                                color: Colors.white,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.black.withAlpha(150),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 8,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withAlpha(0),
+                                      Colors.black.withAlpha(190),
+                                    ],
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(8, 24, 8, 4),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        song.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        song.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            tooltip: l10n.previous,
+                                            onPressed: () => ref
+                                                .read(playerViewModelProvider
+                                                    .notifier)
+                                                .skipToPrevious(),
+                                            icon:
+                                                const Icon(Icons.skip_previous),
+                                            color: Colors.white,
+                                            iconSize: 32,
+                                          ),
+                                          IconButton(
+                                            tooltip: playerState.isPlaying
+                                                ? l10n.playpause
+                                                : l10n.play,
+                                            onPressed: () => ref
+                                                .read(playerViewModelProvider
+                                                    .notifier)
+                                                .togglePlayPause(),
+                                            icon: Icon(
+                                              playerState.isPlaying
+                                                  ? Icons.pause
+                                                  : Icons.play_arrow,
+                                            ),
+                                            color: Colors.white,
+                                            iconSize: 36,
+                                          ),
+                                          IconButton(
+                                            tooltip: l10n.next,
+                                            onPressed: () => ref
+                                                .read(playerViewModelProvider
+                                                    .notifier)
+                                                .skipToNext(),
+                                            icon: const Icon(Icons.skip_next),
+                                            color: Colors.white,
+                                            iconSize: 32,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 }

@@ -90,7 +90,7 @@ class _AnimatedMarqueeState extends State<_AnimatedMarquee> {
       await _scrollController.animateTo(
         distance,
         duration: Duration(milliseconds: durationMs),
-        curve: Curves.easeInOutCubic,
+        curve: Curves.linear,
       );
 
       if (!mounted || generation != _scrollGeneration) return;

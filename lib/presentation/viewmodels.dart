@@ -209,6 +209,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       if (state.currentSong != null) {
         // AudioServiceManager 側で未初期化チェックを行うが、追加で安全確認
         if (_audioServiceManager.isInitialized) {
+          if (state.queue.isNotEmpty) {
+            await _audioServiceManager.updateQueue(state.queue);
+          }
           await _audioServiceManager.updateMediaItem(state.currentSong!);
           if (state.isPlaying) {
             await _audioServiceManager.handler.play();
