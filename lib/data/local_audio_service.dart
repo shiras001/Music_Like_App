@@ -58,6 +58,9 @@ class AudioFileMetadata {
   final String title;
   final String artist;
   final String album;
+  final String? titleReading;
+  final String? artistReading;
+  final String? albumReading;
   final Uint8List? artworkData; // JPEG/PNG形式のバイナリデータ
   final String lyrics; // LRC形式または通常の歌詞
   final Duration duration;
@@ -67,6 +70,9 @@ class AudioFileMetadata {
     required this.title,
     required this.artist,
     required this.album,
+    this.titleReading,
+    this.artistReading,
+    this.albumReading,
     this.artworkData,
     this.lyrics = '',
     required this.duration,
@@ -79,6 +85,9 @@ class ImportMetadata {
   final String title;
   final String artist;
   final String album;
+  final String? titleReading;
+  final String? artistReading;
+  final String? albumReading;
   final Duration duration;
   final String filePath;
   final String fileFormat;
@@ -89,6 +98,9 @@ class ImportMetadata {
     required this.title,
     required this.artist,
     required this.album,
+    this.titleReading,
+    this.artistReading,
+    this.albumReading,
     required this.duration,
     required this.filePath,
     required this.fileFormat,
@@ -202,6 +214,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
       String title = getFileNameWithoutExtension(filePath);
       String artist = 'Unknown Artist';
       String album = 'Unknown Album';
+      String? titleReading;
+      String? artistReading;
+      String? albumReading;
       Uint8List? artwork;
 
       // MP4/M4A: look for common atoms (©nam = title, ©ART = artist, ©alb = album)
@@ -212,6 +227,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         if (name != null && name.isNotEmpty) title = name;
         if (art != null && art.isNotEmpty) artist = art;
         if (alb != null && alb.isNotEmpty) album = alb;
+        titleReading = _findMp4AtomText(bytes, [0x73, 0x6F, 0x6E, 0x6D]);
+        artistReading = _findMp4AtomText(bytes, [0x73, 0x6F, 0x61, 0x72]);
+        albumReading = _findMp4AtomText(bytes, [0x73, 0x6F, 0x61, 0x6C]);
         // cover image
         final mp4Image = _findMp4Image(bytes);
         if (mp4Image != null && mp4Image.isNotEmpty) {
@@ -227,6 +245,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         if (tit2 != null && tit2.isNotEmpty) title = tit2;
         if (tpe1 != null && tpe1.isNotEmpty) artist = tpe1;
         if (talb != null && talb.isNotEmpty) album = talb;
+        titleReading = _findId3Frame(bytes, [0x54, 0x53, 0x4F, 0x54]);
+        artistReading = _findId3Frame(bytes, [0x54, 0x53, 0x4F, 0x50]);
+        albumReading = _findId3Frame(bytes, [0x54, 0x53, 0x4F, 0x41]);
 
         final mp3Image = _findMp3Image(bytes);
         if (mp3Image != null && mp3Image.isNotEmpty) artwork = mp3Image;
@@ -245,6 +266,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         title: title,
         artist: artist,
         album: album,
+        titleReading: titleReading,
+        artistReading: artistReading,
+        albumReading: albumReading,
         artworkData: artwork,
         lyrics: lyrics,
         duration: duration,
@@ -886,6 +910,9 @@ class LocalAudioServiceImpl implements ILocalAudioService {
         title: m['title'] as String,
         artist: m['artist'] as String,
         album: m['album'] as String,
+        titleReading: m['titleReading'] as String?,
+        artistReading: m['artistReading'] as String?,
+        albumReading: m['albumReading'] as String?,
         duration: Duration(seconds: m['durationSeconds'] as int),
         filePath: m['filePath'] as String,
         fileFormat: m['fileFormat'] as String,
@@ -1061,6 +1088,9 @@ Map<String, dynamic> _computeMetadata(String filePath) {
     String title = LocalAudioServiceImpl.getFileNameWithoutExtension(filePath);
     String artist = 'Unknown Artist';
     String album = 'Unknown Album';
+    String? titleReading;
+    String? artistReading;
+    String? albumReading;
     List<int>? artwork;
 
     if (ext == '.m4a' || ext == '.mp4') {
@@ -1110,6 +1140,9 @@ Map<String, dynamic> _computeMetadata(String filePath) {
       'title': title,
       'artist': artist,
       'album': album,
+      'titleReading': titleReading,
+      'artistReading': artistReading,
+      'albumReading': albumReading,
       'artwork': artwork,
       'lyrics': lyrics,
       'durationSeconds': durationSeconds,
@@ -1176,6 +1209,9 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
           LocalAudioServiceImpl.getFileNameWithoutExtension(filePath);
       String artist = 'Unknown Artist';
       String album = 'Unknown Album';
+      String? titleReading;
+      String? artistReading;
+      String? albumReading;
       List<int>? artwork;
 
       if (ext == '.m4a' || ext == '.mp4') {
@@ -1185,6 +1221,12 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
             bytes, [0xA9, 0x41, 0x52, 0x54]);
         var alb = LocalAudioServiceImpl._findMp4AtomText(
             bytes, [0xA9, 0x61, 0x6C, 0x62]);
+        titleReading ??= LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0x73, 0x6F, 0x6E, 0x6D]);
+        artistReading ??= LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0x73, 0x6F, 0x61, 0x72]);
+        albumReading ??= LocalAudioServiceImpl._findMp4AtomText(
+            bytes, [0x73, 0x6F, 0x61, 0x6C]);
         if ((name == null || art == null || alb == null) &&
             LocalAudioServiceImpl._findMp4Box(
                   bytes,
@@ -1218,6 +1260,12 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
             bytes, [0x54, 0x50, 0x45, 0x31]);
         final talb = LocalAudioServiceImpl._findId3Frame(
             bytes, [0x54, 0x41, 0x4C, 0x42]);
+        titleReading = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x53, 0x4F, 0x54]);
+        artistReading = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x53, 0x4F, 0x50]);
+        albumReading = LocalAudioServiceImpl._findId3Frame(
+            bytes, [0x54, 0x53, 0x4F, 0x41]);
         if (tit2 != null && tit2.isNotEmpty) title = tit2;
         if (tpe1 != null && tpe1.isNotEmpty) artist = tpe1;
         if (talb != null && talb.isNotEmpty) album = talb;

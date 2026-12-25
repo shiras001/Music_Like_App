@@ -278,6 +278,12 @@
       "languageVersion": "3.3"
     },
     {
+      "name": "jp_transliterate",
+      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/jp_transliterate-1.0.5",
+      "packageUri": "lib/",
+      "languageVersion": "2.12"
+    },
+    {
       "name": "js",
       "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/js-0.7.2",
       "packageUri": "lib/",

@@ -28,7 +28,11 @@ class AudioServiceManager {
 
   /// オーディオサービスを初期化
   Future<void> init(AudioPlayer audioPlayer) async {
-    if (_isInitialized || _initFailed) return;
+    if (_isInitialized) return;
+    if (_initFailed) {
+      _initFailed = false;
+      _initFuture = null;
+    }
     if (_initFuture != null) return _initFuture!;
 
     _initFuture = () async {

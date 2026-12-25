@@ -5,10 +5,24 @@
 import 'dart:math';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:jp_transliterate/jp_transliterate.dart';
 import 'entities.dart';
 import '../data/repositories.dart';
 import '../data/local_audio_service.dart';
 import '../data/thumbnail_store.dart';
+
+/// 漢字を含む曲名・アーティスト名・アルバム名をふりがなへ変換する。
+Future<String?> getJapaneseReading(String? text) async {
+  if (text == null || text.trim().isEmpty) return null;
+  if (!RegExp(r'[一-龯]').hasMatch(text)) return text.trim();
+  try {
+    final result = await JpTransliterate.transliterate(kanji: text);
+    final reading = result.hiragana.trim();
+    return reading.isEmpty ? text.trim() : reading;
+  } catch (_) {
+    return null;
+  }
+}
 
 // ============================================================================
 // プレイヤー再生管理ユースケース
@@ -176,10 +190,12 @@ class LibraryUseCase {
 
     switch (sortBy) {
       case 'title':
-        sorted.sort((a, b) => a.title.compareTo(b.title));
+        sorted.sort((a, b) =>
+            (a.titleReading ?? a.title).compareTo(b.titleReading ?? b.title));
         break;
       case 'artist':
-        sorted.sort((a, b) => a.artist.compareTo(b.artist));
+        sorted.sort((a, b) => (a.artistReading ?? a.artist)
+            .compareTo(b.artistReading ?? b.artist));
         break;
       case 'date':
         sorted.sort((a, b) => 0);
@@ -474,6 +490,12 @@ class LocalFileImportUseCase {
                 title: meta.title,
                 artist: meta.artist,
                 album: meta.album,
+                titleReading:
+                    meta.titleReading ?? await getJapaneseReading(meta.title),
+                artistReading:
+                    meta.artistReading ?? await getJapaneseReading(meta.artist),
+                albumReading:
+                    meta.albumReading ?? await getJapaneseReading(meta.album),
                 duration: meta.duration,
                 fileFormat: meta.fileFormat,
                 localPath: meta.filePath,

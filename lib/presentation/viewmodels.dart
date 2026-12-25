@@ -10,7 +10,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'dart:io';
@@ -183,7 +182,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     if (_audioServiceInitialized) return;
     try {
       await _audioServiceManager.init(_audioPlayer);
-      _audioServiceInitialized = true;
+      _audioServiceInitialized = _audioServiceManager.isInitialized;
+      if (!_audioServiceInitialized) return;
       debugPrint('[PlayerViewModel] AudioService 初期化完了');
       _audioServicePlaybackSub ??=
           _audioServiceManager.handler.playbackState.listen((ps) {
@@ -405,8 +405,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       currentQueueIndex: nextStartIndex,
       currentSong: nextSong,
       position: shouldKeepPosition ? currentPosition : Duration.zero,
-      duration:
-          shouldKeepPosition ? state.duration : (nextSong?.duration ?? Duration.zero),
+      duration: shouldKeepPosition
+          ? state.duration
+          : (nextSong?.duration ?? Duration.zero),
       isPlaying: false, // 一度停止状態にして、再生準備完了後に再開
       lrcLines: const [],
     );

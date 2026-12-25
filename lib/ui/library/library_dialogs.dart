@@ -120,7 +120,8 @@ extension _LibraryTabDialogs on _LibraryTabState {
                                   .deleteSong(song.id);
                             } catch (e) {
                               if (context.mounted) {
-                                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                ScaffoldMessenger.maybeOf(context)
+                                    ?.showSnackBar(
                                   SnackBar(content: Text('削除に失敗しました: $e')),
                                 );
                               }
@@ -625,6 +626,7 @@ extension _LibraryTabDialogs on _LibraryTabState {
                     'title': titleController.text.trim(),
                     'artist': artistController.text.trim(),
                     'album': albumController.text.trim(),
+                    'localPath': song.localPath,
                     'artworkUrl': finalArtworkPath,
                     'titleReading': titleReadingController.text.trim(),
                     'artistReading': artistReadingController.text.trim(),

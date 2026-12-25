@@ -2,7 +2,7 @@
 /// - 設定データモデル（AppSettings, LyricsSettings, YouTubeSettings）
 /// - リポジトリインターフェース（IMusicRepository, IPlaylistRepository, ILocalSettingsRepository）
 /// - 実装クラス
-/// 
+///
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -15,16 +15,187 @@ import 'local_audio_service.dart';
 import 'local_music_db.dart';
 import 'thumbnail_store.dart';
 
+/// 編集画面のメタデータをローカル音声ファイルへ書き込む。
+class LocalMetadataWriter {
+  static Future<void> write(String filePath, Map<String, dynamic> data) async {
+    final file = File(filePath);
+    if (!await file.exists()) return;
+    final ext = p.extension(filePath).toLowerCase();
+    if (ext == '.mp3') {
+      await _writeId3(file, data);
+    } else if (ext == '.m4a' || ext == '.mp4') {
+      await _writeMp4(file, data);
+    }
+  }
+
+  static Future<void> _writeId3(File file, Map<String, dynamic> data) async {
+    final original = await file.readAsBytes();
+    var body = original;
+    if (body.length >= 10 &&
+        body[0] == 0x49 &&
+        body[1] == 0x44 &&
+        body[2] == 0x33) {
+      final tagSize = ((body[6] & 0x7f) << 21) |
+          ((body[7] & 0x7f) << 14) |
+          ((body[8] & 0x7f) << 7) |
+          (body[9] & 0x7f);
+      body = body.sublist(10 + tagSize);
+    }
+
+    final frames = <List<int>>[];
+    void addFrame(String id, String? value) {
+      if (value == null) return;
+      final text = utf8.encode(value);
+      final payload = <int>[3, ...text];
+      frames.add([
+        ...ascii.encode(id),
+        ..._uint32(payload.length),
+        0,
+        0,
+        ...payload,
+      ]);
+    }
+
+    addFrame('TIT2', data['title'] as String?);
+    addFrame('TPE1', data['artist'] as String?);
+    addFrame('TALB', data['album'] as String?);
+    addFrame('TSOT', data['titleReading'] as String?);
+    addFrame('TSOP', data['artistReading'] as String?);
+    addFrame('TSOA', data['albumReading'] as String?);
+    if (frames.isEmpty) return;
+
+    final frameBytes = frames.expand((frame) => frame).toList();
+    final tagSize = frameBytes.length;
+    final header = <int>[
+      0x49,
+      0x44,
+      0x33,
+      4,
+      0,
+      0,
+      (tagSize >> 21) & 0x7f,
+      (tagSize >> 14) & 0x7f,
+      (tagSize >> 7) & 0x7f,
+      tagSize & 0x7f,
+    ];
+    await file.writeAsBytes(<int>[...header, ...frameBytes, ...body]);
+  }
+
+  static Future<void> _writeMp4(File file, Map<String, dynamic> data) async {
+    List<int> bytes = await file.readAsBytes();
+    final tags = <String, String?>{
+      '\u00a9nam': data['title'] as String?,
+      '\u00a9ART': data['artist'] as String?,
+      '\u00a9alb': data['album'] as String?,
+      'sonm': data['titleReading'] as String?,
+      'soar': data['artistReading'] as String?,
+      'soal': data['albumReading'] as String?,
+    };
+    for (final entry in tags.entries) {
+      if (entry.value != null) {
+        bytes = _replaceMp4TextAtom(
+          bytes,
+          entry.key,
+          entry.value!,
+        );
+      }
+    }
+    await file.writeAsBytes(bytes);
+  }
+
+  static List<int> _replaceMp4TextAtom(
+    List<int> bytes,
+    String tag,
+    String value,
+  ) {
+    final tagBytes = utf8.encode(tag);
+    final textBytes = utf8.encode(value);
+    final payload = <int>[
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      ...textBytes,
+    ];
+
+    List<int> rewrite(List<int> input) {
+      final output = <int>[];
+      var offset = 0;
+      while (offset + 8 <= input.length) {
+        var size = _readUint32(input, offset);
+        if (size == 1 && offset + 16 <= input.length) {
+          size = _readUint64(input, offset + 8);
+          offset += 8;
+        }
+        if (size < 8 || offset + size > input.length) {
+          output.addAll(input.sublist(offset));
+          break;
+        }
+        final name = input.sublist(offset + 4, offset + 8);
+        var body = input.sublist(offset + 8, offset + size);
+        if (_bytesEqual(name, tagBytes) && tagBytes.length == 4) {
+          final dataAtom = <int>[
+            ..._uint32(8 + payload.length),
+            ...ascii.encode('data'),
+            ...payload,
+          ];
+          body = dataAtom;
+        } else {
+          body = rewrite(body);
+        }
+        final newSize = 8 + body.length;
+        output.addAll(_uint32(newSize));
+        output.addAll(name);
+        output.addAll(body);
+        offset += size;
+      }
+      if (offset < input.length) output.addAll(input.sublist(offset));
+      return output;
+    }
+
+    return rewrite(bytes);
+  }
+
+  static int _readUint32(List<int> bytes, int offset) {
+    return (bytes[offset] << 24) |
+        (bytes[offset + 1] << 16) |
+        (bytes[offset + 2] << 8) |
+        bytes[offset + 3];
+  }
+
+  static int _readUint64(List<int> bytes, int offset) =>
+      throw UnsupportedError('MP4 64-bit size is not supported');
+
+  static List<int> _uint32(int value) => <int>[
+        (value >> 24) & 0xff,
+        (value >> 16) & 0xff,
+        (value >> 8) & 0xff,
+        value & 0xff,
+      ];
+
+  static bool _bytesEqual(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 // ============================================================================
 // 設定データモデル
 // ============================================================================
 
 /// YouTube音声抽出設定
 class YouTubeSettings {
-  final bool enabled;              // YouTube機能の有効/無効
-  final String outputFormat;       // M4A / MP3 / FLAC
-  final int bitrate;               // ビットレート（kbps）
-  final int samplingRate;          // サンプリングレート（Hz）
+  final bool enabled; // YouTube機能の有効/無効
+  final String outputFormat; // M4A / MP3 / FLAC
+  final int bitrate; // ビットレート（kbps）
+  final int samplingRate; // サンプリングレート（Hz）
 
   YouTubeSettings({
     this.enabled = false,
@@ -50,9 +221,9 @@ class YouTubeSettings {
 
 /// ローカルファイル読込設定
 class LocalFileSettings {
-  final bool autoScanEnabled;      // フォルダ自動スキャン有効
-  final List<String> scanPaths;    // スキャン対象フォルダ
-  final bool duplicateDetection;   // 重複検出ポリシー（古い方を削除）
+  final bool autoScanEnabled; // フォルダ自動スキャン有効
+  final List<String> scanPaths; // スキャン対象フォルダ
+  final bool duplicateDetection; // 重複検出ポリシー（古い方を削除）
 
   LocalFileSettings({
     this.autoScanEnabled = false,
@@ -75,9 +246,9 @@ class LocalFileSettings {
 
 /// 歌詞表示設定
 class LyricsSettings {
-  final int contextLines;          // 前後の表示行数
-  final double fontSize;           // フォントサイズ
-  final bool showBackground;       // 背景にサムネイルを表示するか
+  final int contextLines; // 前後の表示行数
+  final double fontSize; // フォントサイズ
+  final bool showBackground; // 背景にサムネイルを表示するか
 
   LyricsSettings({
     this.contextLines = 2,
@@ -103,10 +274,10 @@ class AppSettings {
   final YouTubeSettings youtubeSettings;
   final LocalFileSettings localFileSettings;
   final LyricsSettings lyricsSettings;
-  final bool airPlayEnabled;       // AirPlay選択機能
-  final String locale;            // アプリの表示言語（'ja','en','zh'）
-  final int themeBackgroundColor;  // 背景色（ARGB）
-  final int themeTextColor;        // 文字色（ARGB）
+  final bool airPlayEnabled; // AirPlay選択機能
+  final String locale; // アプリの表示言語（'ja','en','zh'）
+  final int themeBackgroundColor; // 背景色（ARGB）
+  final int themeTextColor; // 文字色（ARGB）
   final String? backgroundImagePath; // 背景画像パス
   final double backgroundImageScale; // 背景画像拡大率
   final double backgroundImageOffsetX; // 背景画像Xオフセット（-1.0〜1.0）
@@ -114,8 +285,8 @@ class AppSettings {
   final double backgroundImageOpacity; // 背景画像透明率（0.0〜1.0）
   final double backgroundImageBlurSigma; // 背景画像ぼかし（0.0〜20.0）
   final double backgroundImageBrightness; // 背景画像明度（0.5〜1.5）
-  final bool silenceSkipEnabled;   // 無音スキップ有効/無効
-  final int silenceSkipThreshold;  // 無音判定の閾値（ミリ秒）
+  final bool silenceSkipEnabled; // 無音スキップ有効/無効
+  final int silenceSkipThreshold; // 無音判定の閾値（ミリ秒）
   // 歌詞背景の表示は `lyricsSettings.showBackground` に統合
 
   AppSettings({
@@ -169,11 +340,16 @@ class AppSettings {
       themeTextColor: themeTextColor ?? this.themeTextColor,
       backgroundImagePath: backgroundImagePath ?? this.backgroundImagePath,
       backgroundImageScale: backgroundImageScale ?? this.backgroundImageScale,
-      backgroundImageOffsetX: backgroundImageOffsetX ?? this.backgroundImageOffsetX,
-      backgroundImageOffsetY: backgroundImageOffsetY ?? this.backgroundImageOffsetY,
-      backgroundImageOpacity: backgroundImageOpacity ?? this.backgroundImageOpacity,
-      backgroundImageBlurSigma: backgroundImageBlurSigma ?? this.backgroundImageBlurSigma,
-      backgroundImageBrightness: backgroundImageBrightness ?? this.backgroundImageBrightness,
+      backgroundImageOffsetX:
+          backgroundImageOffsetX ?? this.backgroundImageOffsetX,
+      backgroundImageOffsetY:
+          backgroundImageOffsetY ?? this.backgroundImageOffsetY,
+      backgroundImageOpacity:
+          backgroundImageOpacity ?? this.backgroundImageOpacity,
+      backgroundImageBlurSigma:
+          backgroundImageBlurSigma ?? this.backgroundImageBlurSigma,
+      backgroundImageBrightness:
+          backgroundImageBrightness ?? this.backgroundImageBrightness,
       silenceSkipEnabled: silenceSkipEnabled ?? this.silenceSkipEnabled,
       silenceSkipThreshold: silenceSkipThreshold ?? this.silenceSkipThreshold,
       // lyricsSettings handled separately
@@ -276,15 +452,15 @@ class MusicRepositoryImpl implements IMusicRepository {
         (await getApplicationDocumentsDirectory()).path,
       );
       final musicDir = Directory('${appDocDir.path}/Music');
-      
+
       if (!await musicDir.exists()) {
         // ディレクトリがまだ作成されていない場合は空リストを返す
         return [];
       }
-      
+
       final songs = <Song>[];
       int songCounter = 0;
-      
+
       try {
         // Music ディレクトリ内の音声ファイルを列挙
         final localService = LocalAudioServiceImpl();
@@ -292,7 +468,7 @@ class MusicRepositoryImpl implements IMusicRepository {
           if (entity is File) {
             final fileName = entity.path.split('/').last;
             final extension = fileName.split('.').last.toLowerCase();
-            
+
             // サポートされているフォーマットか確認
             if (['mp3', 'm4a', 'flac', 'wav', 'aiff'].contains(extension)) {
               songCounter++;
@@ -329,17 +505,17 @@ class MusicRepositoryImpl implements IMusicRepository {
                     // assign later when constructing Song
                     // temporarily attach to a variable
                     // we'll set artworkUrl below
-                    
+
                     // Use a small variable to keep path
                     // (will be assigned to song.artworkUrl)
-                    
+
                     // assign to local variable for later
                     // (we'll reuse 'title' etc.)
-                    
+
                     // store artPath to local variable by shadowing
-                    
+
                     // Save artPath in a map or closure-free var
-                    
+
                     // For simplicity, temporarily set album to itself
                   } catch (e) {
                     // ignore artwork write errors
@@ -348,9 +524,11 @@ class MusicRepositoryImpl implements IMusicRepository {
               } catch (e) {
                 // フォールバック: サイズから推定
                 if (extension == 'flac') {
-                  duration = Duration(seconds: (fileSize ~/ 40000).clamp(1, 86400));
+                  duration =
+                      Duration(seconds: (fileSize ~/ 40000).clamp(1, 86400));
                 } else {
-                  duration = Duration(seconds: (fileSize ~/ 16000).clamp(1, 86400));
+                  duration =
+                      Duration(seconds: (fileSize ~/ 16000).clamp(1, 86400));
                 }
               }
 
@@ -373,7 +551,7 @@ class MusicRepositoryImpl implements IMusicRepository {
                 final baseName = p.basenameWithoutExtension(localPath);
                 final lrcCandidate = p.join(audioDir, '$baseName.lrc');
                 final lrcCandidateUpper = p.join(audioDir, '$baseName.LRC');
-                
+
                 if (File(lrcCandidate).existsSync()) {
                   lyricsPath = lrcCandidate;
                   debugPrint('[LRC検出] 小文字: $lrcCandidate');
@@ -388,8 +566,9 @@ class MusicRepositoryImpl implements IMusicRepository {
                       if (entity is File) {
                         final ext = p.extension(entity.path).toLowerCase();
                         final fileName = p.basename(entity.path);
-                        final baseNameOfEntity = p.basenameWithoutExtension(fileName);
-                        
+                        final baseNameOfEntity =
+                            p.basenameWithoutExtension(fileName);
+
                         // 拡張子が.lrcで、ベース名が一致
                         if (ext == '.lrc' && baseNameOfEntity == baseName) {
                           lyricsPath = entity.path;
@@ -397,7 +576,9 @@ class MusicRepositoryImpl implements IMusicRepository {
                           break;
                         }
                         // フォールバック：大文字小文字を無視して比較
-                        if (ext == '.lrc' && baseNameOfEntity.toLowerCase() == baseName.toLowerCase()) {
+                        if (ext == '.lrc' &&
+                            baseNameOfEntity.toLowerCase() ==
+                                baseName.toLowerCase()) {
                           lyricsPath = entity.path;
                           debugPrint('[LRC検出] 大文字小文字無視マッチング: ${entity.path}');
                           break;
@@ -419,9 +600,10 @@ class MusicRepositoryImpl implements IMusicRepository {
                   final audioDir = p.dirname(localPath);
                   final lyricsDir = p.dirname(lyricsPath);
                   if (p.normalize(audioDir) != p.normalize(lyricsDir)) {
-                    final destName = p.basename(lyricsPath).toLowerCase().endsWith('.lrc')
-                        ? p.basename(lyricsPath)
-                        : '${p.basenameWithoutExtension(lyricsPath)}.lrc';
+                    final destName =
+                        p.basename(lyricsPath).toLowerCase().endsWith('.lrc')
+                            ? p.basename(lyricsPath)
+                            : '${p.basenameWithoutExtension(lyricsPath)}.lrc';
                     var destPath = p.join(audioDir, destName);
 
                     // If destination already exists, try to avoid overwriting by
@@ -473,12 +655,14 @@ class MusicRepositoryImpl implements IMusicRepository {
                   title: (override['title'] as String?) ?? song.title,
                   artist: (override['artist'] as String?) ?? song.artist,
                   album: (override['album'] as String?) ?? song.album,
-                  artworkUrl: (override['artworkUrl'] as String?) ?? song.artworkUrl,
-                  lyricsPath: (override['lyricsPath'] as String?) ?? song.lyricsPath,
+                  artworkUrl:
+                      (override['artworkUrl'] as String?) ?? song.artworkUrl,
+                  lyricsPath:
+                      (override['lyricsPath'] as String?) ?? song.lyricsPath,
                   duration: overrideDuration ?? song.duration,
                 );
               }
-              
+
               // メタデータログ出力
               print('[Library] メタデータ取得:');
               print('  ID: ${song.id}');
@@ -492,7 +676,7 @@ class MusicRepositoryImpl implements IMusicRepository {
               print('  ローカルパス: ${song.localPath}');
               print('  再生時間: ${song.duration.inSeconds}秒');
               print('  歌詞パス: ${song.lyricsPath}');
-              
+
               songs.add(song);
             }
           }
@@ -500,7 +684,7 @@ class MusicRepositoryImpl implements IMusicRepository {
       } catch (e) {
         print('[Library] ディレクトリスキャンエラー: $e');
       }
-      
+
       print('[Library] ライブラリ更新完了: ${songs.length}曲');
       return songs;
     } catch (e) {
@@ -516,9 +700,15 @@ class MusicRepositoryImpl implements IMusicRepository {
   }
 
   @override
-  Future<void> updateSongMetadata(String songId, Map<String, dynamic> data) async {
+  Future<void> updateSongMetadata(
+      String songId, Map<String, dynamic> data) async {
     final localPath = data['localPath'] as String?;
     if (localPath == null || localPath.isEmpty) return;
+    try {
+      await LocalMetadataWriter.write(localPath, data);
+    } catch (e) {
+      debugPrint('[Metadata] ローカルファイルへの書込みに失敗: $e');
+    }
 
     final overrides = await _readMetadataOverrides();
     final existing = overrides[localPath];
@@ -587,7 +777,16 @@ class MusicDbRepositoryImpl implements IMusicRepository {
   }
 
   @override
-  Future<void> updateSongMetadata(String songId, Map<String, dynamic> data) async {
+  Future<void> updateSongMetadata(
+      String songId, Map<String, dynamic> data) async {
+    final localPath = data['localPath'] as String?;
+    if (localPath != null && localPath.isNotEmpty) {
+      try {
+        await LocalMetadataWriter.write(localPath, data);
+      } catch (e) {
+        debugPrint('[Metadata] ローカルファイルへの書込みに失敗: $e');
+      }
+    }
     await _db.updateSongMetadata(songId, data);
   }
 
@@ -740,7 +939,8 @@ class PlaylistRepositoryImpl implements IPlaylistRepository {
   }
 
   @override
-  Future<void> reorderPlaylist(String playlistId, int fromIndex, int toIndex) async {
+  Future<void> reorderPlaylist(
+      String playlistId, int fromIndex, int toIndex) async {
     await _ensureInitialized();
     final playlist = _playlists[playlistId];
     if (playlist != null) {
@@ -840,19 +1040,29 @@ class LocalSettingsRepositoryImpl implements ILocalSettingsRepository {
       themeBackgroundColor: bg ?? _currentSettings.themeBackgroundColor,
       themeTextColor: text ?? _currentSettings.themeTextColor,
       backgroundImagePath: bgImagePath ?? _currentSettings.backgroundImagePath,
-      backgroundImageScale: bgImageScale ?? _currentSettings.backgroundImageScale,
-      backgroundImageOffsetX: bgImageOffsetX ?? _currentSettings.backgroundImageOffsetX,
-      backgroundImageOffsetY: bgImageOffsetY ?? _currentSettings.backgroundImageOffsetY,
-      backgroundImageOpacity: bgImageOpacity ?? _currentSettings.backgroundImageOpacity,
-      backgroundImageBlurSigma: bgImageBlur ?? _currentSettings.backgroundImageBlurSigma,
-      backgroundImageBrightness: bgImageBrightness ?? _currentSettings.backgroundImageBrightness,
-      silenceSkipEnabled: silenceSkipEnabled ?? _currentSettings.silenceSkipEnabled,
-      silenceSkipThreshold: silenceSkipThreshold ?? _currentSettings.silenceSkipThreshold,
+      backgroundImageScale:
+          bgImageScale ?? _currentSettings.backgroundImageScale,
+      backgroundImageOffsetX:
+          bgImageOffsetX ?? _currentSettings.backgroundImageOffsetX,
+      backgroundImageOffsetY:
+          bgImageOffsetY ?? _currentSettings.backgroundImageOffsetY,
+      backgroundImageOpacity:
+          bgImageOpacity ?? _currentSettings.backgroundImageOpacity,
+      backgroundImageBlurSigma:
+          bgImageBlur ?? _currentSettings.backgroundImageBlurSigma,
+      backgroundImageBrightness:
+          bgImageBrightness ?? _currentSettings.backgroundImageBrightness,
+      silenceSkipEnabled:
+          silenceSkipEnabled ?? _currentSettings.silenceSkipEnabled,
+      silenceSkipThreshold:
+          silenceSkipThreshold ?? _currentSettings.silenceSkipThreshold,
       // update nested lyricsSettings
       lyricsSettings: _currentSettings.lyricsSettings.copyWith(
-        showBackground: showLyricsBackground ?? _currentSettings.lyricsSettings.showBackground,
+        showBackground: showLyricsBackground ??
+            _currentSettings.lyricsSettings.showBackground,
         fontSize: lyricsFontSize ?? _currentSettings.lyricsSettings.fontSize,
-        contextLines: lyricsContextLines ?? _currentSettings.lyricsSettings.contextLines,
+        contextLines:
+            lyricsContextLines ?? _currentSettings.lyricsSettings.contextLines,
       ),
       locale: locale ?? _currentSettings.locale,
     );
@@ -865,22 +1075,32 @@ class LocalSettingsRepositoryImpl implements ILocalSettingsRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_themeBackgroundKey, settings.themeBackgroundColor);
     await prefs.setInt(_themeTextKey, settings.themeTextColor);
-    if (settings.backgroundImagePath != null && settings.backgroundImagePath!.isNotEmpty) {
-      await prefs.setString(_backgroundImagePathKey, settings.backgroundImagePath!);
+    if (settings.backgroundImagePath != null &&
+        settings.backgroundImagePath!.isNotEmpty) {
+      await prefs.setString(
+          _backgroundImagePathKey, settings.backgroundImagePath!);
     } else {
       await prefs.remove(_backgroundImagePathKey);
     }
-    await prefs.setDouble(_backgroundImageScaleKey, settings.backgroundImageScale);
-    await prefs.setDouble(_backgroundImageOffsetXKey, settings.backgroundImageOffsetX);
-    await prefs.setDouble(_backgroundImageOffsetYKey, settings.backgroundImageOffsetY);
-    await prefs.setDouble(_backgroundImageOpacityKey, settings.backgroundImageOpacity);
-    await prefs.setDouble(_backgroundImageBlurKey, settings.backgroundImageBlurSigma);
-    await prefs.setDouble(_backgroundImageBrightnessKey, settings.backgroundImageBrightness);
+    await prefs.setDouble(
+        _backgroundImageScaleKey, settings.backgroundImageScale);
+    await prefs.setDouble(
+        _backgroundImageOffsetXKey, settings.backgroundImageOffsetX);
+    await prefs.setDouble(
+        _backgroundImageOffsetYKey, settings.backgroundImageOffsetY);
+    await prefs.setDouble(
+        _backgroundImageOpacityKey, settings.backgroundImageOpacity);
+    await prefs.setDouble(
+        _backgroundImageBlurKey, settings.backgroundImageBlurSigma);
+    await prefs.setDouble(
+        _backgroundImageBrightnessKey, settings.backgroundImageBrightness);
     await prefs.setBool(_silenceSkipEnabledKey, settings.silenceSkipEnabled);
     await prefs.setInt(_silenceSkipThresholdKey, settings.silenceSkipThreshold);
-    await prefs.setBool(_showLyricsBackgroundKey, settings.lyricsSettings.showBackground);
+    await prefs.setBool(
+        _showLyricsBackgroundKey, settings.lyricsSettings.showBackground);
     await prefs.setDouble(_lyricsFontSizeKey, settings.lyricsSettings.fontSize);
-    await prefs.setInt(_lyricsContextLinesKey, settings.lyricsSettings.contextLines);
+    await prefs.setInt(
+        _lyricsContextLinesKey, settings.lyricsSettings.contextLines);
     await prefs.setString(_languageKey, settings.locale);
   }
 }
