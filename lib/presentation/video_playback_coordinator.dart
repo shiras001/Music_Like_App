@@ -74,7 +74,7 @@ class VideoPlaybackCoordinator {
     final controller = VideoPlayerController.file(
       File(song.localPath!),
       videoPlayerOptions: VideoPlayerOptions(
-        allowBackgroundPlayback: true,
+        allowBackgroundPlayback: false,
         mixWithOthers: true,
       ),
     );
@@ -89,7 +89,8 @@ class VideoPlaybackCoordinator {
       await controller.setVolume(0);
       await controller.setPlaybackSpeed(_audioPlayer.speed);
       await controller.setLooping(_audioPlayer.loopMode == LoopMode.one);
-      await controller.seekTo(_boundedPosition(_audioPlayer.position, controller));
+      await controller
+          .seekTo(_boundedPosition(_audioPlayer.position, controller));
 
       _controller = controller;
       _songId = song.id;
@@ -108,7 +109,8 @@ class VideoPlaybackCoordinator {
         _onControllerChanged(null);
         await _setAudioVolume(1);
       }
-      debugPrint('[VideoPlayback] failed to initialize ${song.localPath}: $error');
+      debugPrint(
+          '[VideoPlayback] failed to initialize ${song.localPath}: $error');
     }
   }
 
@@ -148,7 +150,9 @@ class VideoPlaybackCoordinator {
   ) {
     final duration = controller.value.duration;
     if (position.isNegative) return Duration.zero;
-    return duration > Duration.zero && position > duration ? duration : position;
+    return duration > Duration.zero && position > duration
+        ? duration
+        : position;
   }
 
   Future<void> syncPlayback(bool isPlaying) async {
