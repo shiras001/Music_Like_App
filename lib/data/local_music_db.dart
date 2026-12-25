@@ -204,15 +204,32 @@ class LocalMusicDb {
   }
 }
 
-/// Optional clean-up helper for legacy copied files.
+/// ライブラリクリア時にアプリが保存したローカルデータを全て削除する。
 Future<void> deleteLegacyCopiedMusicDir() async {
   try {
     final dir = await getApplicationDocumentsDirectory();
-    final musicDir = Directory(p.join(dir.path, 'Music'));
-    if (await musicDir.exists()) {
-      await musicDir.delete(recursive: true);
+    for (final relativePath in const [
+      'Music',
+      'Music Like',
+      'artwork',
+      'thumbs',
+      'metadata_overrides.json',
+    ]) {
+      final entityPath = p.join(dir.path, relativePath);
+      final entity = relativePath.endsWith('.json')
+          ? File(entityPath)
+          : Directory(entityPath);
+      if (await entity.exists()) {
+        await entity.delete(recursive: entity is Directory);
+      }
+    }
+
+    final tempDir = await getTemporaryDirectory();
+    final lrcImportDir = Directory(p.join(tempDir.path, 'lrc_import'));
+    if (await lrcImportDir.exists()) {
+      await lrcImportDir.delete(recursive: true);
     }
   } catch (_) {
-    // ignore cleanup errors
+    // 端末側のファイル削除制約による一時的な失敗は呼び出し元で結果を通知しない。
   }
 }

@@ -63,6 +63,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) Navigator.of(context).pop();
       });
+      return const Scaffold(body: SizedBox.shrink());
     }
     if (type == CategoryDetailType.playlist &&
         playlistId != null &&
@@ -70,11 +71,13 @@ class _CategoryDetailScreen extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) Navigator.of(context).pop();
       });
+      return const Scaffold(body: SizedBox.shrink());
     }
     if (type == CategoryDetailType.playlist && currentSongs.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) Navigator.of(context).pop();
       });
+      return const Scaffold(body: SizedBox.shrink());
     }
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,

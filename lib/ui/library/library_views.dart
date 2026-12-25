@@ -124,14 +124,8 @@ extension _LibraryTabViews on _LibraryTabState {
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surface,
-                            border: Border(
-                              left: BorderSide(
-                                color: Theme.of(context).dividerColor,
-                                width: 0.5,
-                              ),
-                            ),
+                          decoration: const BoxDecoration(
+                            color: Colors.transparent,
                           ),
                         ),
                         GestureDetector(
