@@ -380,7 +380,7 @@ class LocalFileImportUseCase {
   Future<ImportResult> importAudioFilesBatched(
     List<String> filePaths, {
     Map<String, String?>? lyricsByPath,
-    int batchSize = 30,
+    int batchSize = 1,
     bool lazyParse = false,
     bool duplicateDetection = false,
     void Function(ImportProgress progress)? onProgress,
@@ -583,7 +583,7 @@ class LocalFileImportUseCase {
   /// フォルダのバッチインポート（再帰スキャン）
   Future<ImportResult> importAudioFolderBatched(
     String folderPath, {
-    int batchSize = 30,
+    int batchSize = 1,
     bool? lazyParse,
     bool duplicateDetection = false,
     void Function(ImportProgress progress)? onProgress,
@@ -642,7 +642,7 @@ class LocalFileImportUseCase {
   /// 未解析曲をバックグラウンドで補完
   Future<ImportResult> backfillUnparsed({
     int limit = 200,
-    int batchSize = 30,
+    int batchSize = 1,
     void Function(ImportProgress progress)? onProgress,
   }) async {
     final targets = await _musicRepo.getUnparsedFilePaths(limit: limit);

@@ -32,41 +32,8 @@ extension _LibraryTabViews on _LibraryTabState {
       labels.setAll(0, List<String>.from(labels.reversed));
     }
 
-    return Column(
+    return Row(
       children: [
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            itemCount: labels.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 4),
-            itemBuilder: (context, index) {
-              final label = labels[index];
-              return TextButton(
-                onPressed: () {
-                  final targetIndex = songs.indexWhere(
-                    (song) => _readingInitial(song.title) == label,
-                  );
-                  if (targetIndex < 0) return;
-                  final offset = (targetIndex * 66).toDouble();
-                  _songsScrollController.animateTo(
-                    offset,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                  );
-                },
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(36, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(label),
-              );
-            },
-          ),
-        ),
-        const Divider(height: 1),
         Expanded(
           child: ListView.builder(
             controller: _songsScrollController,
@@ -112,6 +79,54 @@ extension _LibraryTabViews on _LibraryTabState {
                   _tapFeedback(context);
                   _showSongContextMenu(context, song, songs, songIndex);
                 },
+              );
+            },
+          ),
+        ),
+        Container(
+          width: 44,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              left: BorderSide(
+                color: Theme.of(context).dividerColor,
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemCount: labels.length,
+            itemBuilder: (context, index) {
+              final label = labels[index];
+              return SizedBox(
+                height: 28,
+                child: TextButton(
+                  onPressed: () {
+                    final targetIndex = songs.indexWhere(
+                      (song) => _readingInitial(song.title) == label,
+                    );
+                    if (targetIndex < 0) return;
+                    final offset = (targetIndex * 66).toDouble();
+                    _songsScrollController.animateTo(
+                      offset,
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                    );
+                  },
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 28),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
+                    ),
+                  ),
+                ),
               );
             },
           ),

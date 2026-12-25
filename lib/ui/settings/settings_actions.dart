@@ -1,5 +1,39 @@
 part of '../app_ui.dart';
 
+Future<String?> _persistPickedFile(PlatformFile file,
+    {required String subdirectory}) async {
+  try {
+    final docsDir = await getApplicationDocumentsDirectory();
+    final targetDir = Directory(p.join(docsDir.path, subdirectory));
+    if (!targetDir.existsSync()) {
+      await targetDir.create(recursive: true);
+    }
+    final baseName = p.basenameWithoutExtension(file.name);
+    final extension = p.extension(file.name);
+    final targetPath = p.join(
+      targetDir.path,
+      '${baseName}_${DateTime.now().millisecondsSinceEpoch}$extension',
+    );
+
+    if (file.path != null) {
+      final source = File(file.path!);
+      if (source.existsSync()) {
+        await source.copy(targetPath);
+        return targetPath;
+      }
+    }
+
+    final stream = file.readStream;
+    if (stream == null) return null;
+    final sink = File(targetPath).openWrite();
+    await stream.pipe(sink);
+    return targetPath;
+  } catch (e) {
+    debugPrint('[iOS Import] ファイル保存失敗: ${file.name}: $e');
+    return null;
+  }
+}
+
 extension _SettingsActions on _SettingsTab {
   /// YouTube動画情報を取得して確認ダイアログを表示
   void _showYouTubeConfirmDialog(
@@ -98,9 +132,17 @@ extension _SettingsActions on _SettingsTab {
         final audioPaths = <String>[];
         final audioBaseByPath = <String, String>{};
         for (final audioFile in audioFiles) {
-          if (audioFile.path != null) {
-            audioPaths.add(audioFile.path!);
-            audioBaseByPath[audioFile.path!] =
+          String? audioPath = audioFile.path;
+          if (Platform.isIOS) {
+            audioPath = await _persistPickedFile(
+                  audioFile,
+                  subdirectory: 'Music Like/Imported',
+                ) ??
+                audioPath;
+          }
+          if (audioPath != null) {
+            audioPaths.add(audioPath);
+            audioBaseByPath[audioPath] =
                 p.basenameWithoutExtension(audioFile.name);
           } else {
             debugPrint('[LocalFile] 音声パス取得不可: ${audioFile.name}');
@@ -118,6 +160,13 @@ extension _SettingsActions on _SettingsTab {
         for (final lrcFile in lrcFiles) {
           final baseName = normalizeBaseName(lrcFile.name);
           String? lrcPath = lrcFile.path;
+          if (Platform.isIOS) {
+            lrcPath = await _persistPickedFile(
+                  lrcFile,
+                  subdirectory: 'Music Like/Lyrics',
+                ) ??
+                lrcPath;
+          }
           final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
           if (needsCopy) {
             final stream = lrcFile.readStream;
@@ -157,7 +206,7 @@ extension _SettingsActions on _SettingsTab {
         final importResult = await importer.importFilesBatched(
           audioPaths,
           lyricsByPath: lyricsByPath,
-          batchSize: 30,
+          batchSize: 1,
           lazyParse: audioPaths.length >= 500,
           duplicateDetection: settings.localFileSettings.duplicateDetection,
         );
@@ -218,7 +267,7 @@ extension _SettingsActions on _SettingsTab {
         _pushAppMessage(context, 'フォルダをスキャン中...');
         final importResult = await importer.importFolderBatched(
           folderPath,
-          batchSize: 30,
+          batchSize: 1,
           duplicateDetection: settings.localFileSettings.duplicateDetection,
         );
 
@@ -272,9 +321,17 @@ extension _SettingsActions on _SettingsTab {
       final audioPaths = <String>[];
       final audioBaseByPath = <String, String>{};
       for (final audioFile in audioFiles) {
-        if (audioFile.path != null) {
-          audioPaths.add(audioFile.path!);
-          audioBaseByPath[audioFile.path!] =
+        String? audioPath = audioFile.path;
+        if (Platform.isIOS) {
+          audioPath = await _persistPickedFile(
+                audioFile,
+                subdirectory: 'Music Like/Imported',
+              ) ??
+              audioPath;
+        }
+        if (audioPath != null) {
+          audioPaths.add(audioPath);
+          audioBaseByPath[audioPath] =
               p.basenameWithoutExtension(audioFile.name);
         } else {
           debugPrint('[Folder] 音声パス取得不可: ${audioFile.name}');
@@ -292,6 +349,13 @@ extension _SettingsActions on _SettingsTab {
       for (final lrcFile in lrcFiles) {
         final baseName = normalizeBaseName(lrcFile.name);
         String? lrcPath = lrcFile.path;
+        if (Platform.isIOS) {
+          lrcPath = await _persistPickedFile(
+                lrcFile,
+                subdirectory: 'Music Like/Lyrics',
+              ) ??
+              lrcPath;
+        }
         final needsCopy = lrcPath == null || lrcPath.startsWith('content://');
         if (needsCopy) {
           final stream = lrcFile.readStream;
@@ -329,7 +393,7 @@ extension _SettingsActions on _SettingsTab {
       final importResult = await importer.importFilesBatched(
         audioPaths,
         lyricsByPath: lyricsByPath,
-        batchSize: 30,
+        batchSize: 1,
         lazyParse: audioPaths.length >= 500,
         duplicateDetection: settings.localFileSettings.duplicateDetection,
       );

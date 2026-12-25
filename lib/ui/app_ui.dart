@@ -64,7 +64,7 @@ Widget _buildVideoArtworkContent({
   if (size.width <= 0 || size.height <= 0) return fallback;
 
   return FittedBox(
-    fit: BoxFit.cover,
+    fit: BoxFit.contain,
     child: SizedBox(
       width: size.width,
       height: size.height,

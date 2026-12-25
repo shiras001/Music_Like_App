@@ -144,7 +144,7 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                               alignment: Alignment.centerLeft,
                               child: IconButton(
                                 tooltip: AppLocalizations.of(context)!.close,
-                                icon: const Icon(Icons.close),
+                                icon: Icon(Icons.close, color: textColor),
                                 onPressed: () {
                                   _tapFeedback(context);
                                   Navigator.of(context).maybePop();
@@ -207,8 +207,7 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                                                   File(song.artworkUrl!)),
                                               forceContain: true,
                                             ))
-                                      : const Icon(Icons.music_note,
-                                          size: 100),
+                                      : const Icon(Icons.music_note, size: 100),
                                 ),
                               ),
                             ),

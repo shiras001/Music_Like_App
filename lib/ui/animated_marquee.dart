@@ -18,7 +18,7 @@ class _AnimatedMarquee extends StatefulWidget {
     this.fontSize = 14,
     this.color,
     this.fontWeight = FontWeight.w500,
-    this.initialDelayMs = 500,
+    this.initialDelayMs = 2000,
   });
 
   @override
@@ -86,11 +86,11 @@ class _AnimatedMarqueeState extends State<_AnimatedMarquee> {
       if (distance <= 0) return;
 
       final durationMs =
-          (distance / 30 * 1000).round().clamp(3000, 30000).toInt();
+          (distance / 18 * 1000).round().clamp(5000, 45000).toInt();
       await _scrollController.animateTo(
         distance,
         duration: Duration(milliseconds: durationMs),
-        curve: Curves.easeOutCubic,
+        curve: Curves.easeInOutCubic,
       );
 
       if (!mounted || generation != _scrollGeneration) return;

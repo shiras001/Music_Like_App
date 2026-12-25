@@ -6,7 +6,7 @@
 /// - SearchViewModel: 検索機能
 /// - SettingsViewModel: アプリ設定
 /// - YouTubeViewModel: YouTube音声抽出
-/// 
+///
 import 'package:flutter/foundation.dart';
 import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,12 +34,12 @@ class PlayerState {
   final Duration duration;
   final ShuffleMode shuffleMode;
   final RepeatMode repeatMode;
-  final double playbackSpeed;          // 1.0, 1.25, 1.5, 2.0
-  final List<Song> queue;              // 再生キュー
-  final int currentQueueIndex;         // キュー内の現在位置
-  final List<LrcLine> lrcLines;        // 歌詞データ
-  final bool showLyrics;               // 歌詞表示ON/OFF
-  final bool autoScrollLyrics;         // 歌詞自動送り ON/OFF
+  final double playbackSpeed; // 1.0, 1.25, 1.5, 2.0
+  final List<Song> queue; // 再生キュー
+  final int currentQueueIndex; // キュー内の現在位置
+  final List<LrcLine> lrcLines; // 歌詞データ
+  final bool showLyrics; // 歌詞表示ON/OFF
+  final bool autoScrollLyrics; // 歌詞自動送り ON/OFF
 
   PlayerState({
     this.isPlaying = false,
@@ -115,7 +115,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
     // プレーヤー状態の監視
     _audioPlayer.playerStateStream.listen((ps) {
-      final playing = ps.playing && ps.processingState != ProcessingState.completed;
+      final playing =
+          ps.playing && ps.processingState != ProcessingState.completed;
       state = state.copyWith(isPlaying: playing);
       unawaited(_videoPlaybackCoordinator.syncPlayback(playing));
     });
@@ -131,7 +132,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       if (dur != null) {
         state = state.copyWith(duration: dur);
         final current = state.currentSong;
-        if (current != null && current.localPath != null && dur > Duration.zero) {
+        if (current != null &&
+            current.localPath != null &&
+            dur > Duration.zero) {
           final diff = (dur - current.duration).abs();
           final cached = _durationOverrideCache[current.id];
           if (diff.inSeconds >= 1 && cached != dur.inMilliseconds) {
@@ -142,7 +145,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
             if (idx >= 0) {
               updatedQueue[idx] = updatedSong;
             }
-            state = state.copyWith(currentSong: updatedSong, queue: updatedQueue);
+            state =
+                state.copyWith(currentSong: updatedSong, queue: updatedQueue);
             _ref.read(libraryViewModelProvider.notifier).updateSongMetadata(
               current.id,
               {
@@ -185,8 +189,10 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       await _audioServiceManager.init(_audioPlayer);
       _audioServiceInitialized = true;
       debugPrint('[PlayerViewModel] AudioService 初期化完了');
-      _audioServicePlaybackSub ??= _audioServiceManager.handler.playbackState.listen((ps) {
-        final playing = ps.playing && ps.processingState != audio_service.AudioProcessingState.completed;
+      _audioServicePlaybackSub ??=
+          _audioServiceManager.handler.playbackState.listen((ps) {
+        final playing = ps.playing &&
+            ps.processingState != audio_service.AudioProcessingState.completed;
         if (state.isPlaying != playing) {
           state = state.copyWith(isPlaying: playing);
         }
@@ -210,7 +216,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         }
       }
     } catch (e) {
-      debugPrint('[PlayerViewModel] ensureAudioServiceInitialized post-update error: $e');
+      debugPrint(
+          '[PlayerViewModel] ensureAudioServiceInitialized post-update error: $e');
     }
   }
 
@@ -271,9 +278,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
   /// シャッフルモード切り替え
   void toggleShuffle() {
-    final newMode = state.shuffleMode == ShuffleMode.off
-        ? ShuffleMode.on
-        : ShuffleMode.off;
+    final newMode =
+        state.shuffleMode == ShuffleMode.off ? ShuffleMode.on : ShuffleMode.off;
     state = state.copyWith(shuffleMode: newMode);
     try {
       _audioPlayer.setShuffleModeEnabled(newMode == ShuffleMode.on);
@@ -298,7 +304,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         RepeatMode.one => LoopMode.one,
       };
       _audioPlayer.setLoopMode(loopMode);
-      unawaited(_videoPlaybackCoordinator.setLooping(nextMode == RepeatMode.one));
+      unawaited(
+          _videoPlaybackCoordinator.setLooping(nextMode == RepeatMode.one));
     } catch (_) {}
   }
 
@@ -323,14 +330,16 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
   /// 10秒戻す
   void skipBackward10Seconds() {
     final newPosition = state.position - const Duration(seconds: 10);
-    final adjustedPosition = newPosition.isNegative ? Duration.zero : newPosition;
+    final adjustedPosition =
+        newPosition.isNegative ? Duration.zero : newPosition;
     _audioPlayer.seek(adjustedPosition);
   }
 
   /// 10秒送る
   void skipForward10Seconds() {
     final newPosition = state.position + const Duration(seconds: 10);
-    final adjustedPosition = newPosition > state.duration ? state.duration : newPosition;
+    final adjustedPosition =
+        newPosition > state.duration ? state.duration : newPosition;
     _audioPlayer.seek(adjustedPosition);
   }
 
@@ -346,22 +355,27 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
   /// 再生位置をシーク
   void seekTo(Duration position) {
-    final adjustedPosition = position > state.duration ? state.duration : (position.isNegative ? Duration.zero : position);
-    _silenceSkipTrackStartAt = adjustedPosition <= const Duration(milliseconds: 300)
-        ? DateTime.now()
-        : null;
-    _legacyStartSkipApplied = adjustedPosition > const Duration(milliseconds: 300);
+    final adjustedPosition = position > state.duration
+        ? state.duration
+        : (position.isNegative ? Duration.zero : position);
+    _silenceSkipTrackStartAt =
+        adjustedPosition <= const Duration(milliseconds: 300)
+            ? DateTime.now()
+            : null;
+    _legacyStartSkipApplied =
+        adjustedPosition > const Duration(milliseconds: 300);
     _legacyEndSkipApplied = false;
     _audioPlayer.seek(adjustedPosition);
   }
 
   /// 再生キューを更新
-  void setQueue(List<Song> queue, {int? startIndex, bool autoPlay = false}) async {
+  void setQueue(List<Song> queue,
+      {int? startIndex, bool autoPlay = false}) async {
     // 現在の再生状態を保存
     final currentSongId = state.currentSong?.id;
     final currentPosition = _audioPlayer.position;
     final isCurrentlyPlaying = state.isPlaying;
-    
+
     // startIndexが指定されていない場合、キュー内で現在の曲を探す（位置を保持するため）
     int nextStartIndex = startIndex ?? 0;
     if (startIndex == null && currentSongId != null) {
@@ -370,15 +384,16 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         nextStartIndex = foundIndex;
       }
     }
-    
+
     final nextSong = queue.isNotEmpty ? queue[nextStartIndex] : null;
     await _videoPlaybackCoordinator.muteAudioForVideoSource(nextSong);
-    
+
     // State を更新（位置は保持するか、新規開始かで判定）
-    final shouldKeepPosition = startIndex == null && currentSongId != null && 
-                               queue.isNotEmpty && 
-                               queue[nextStartIndex].id == currentSongId;
-    
+    final shouldKeepPosition = startIndex == null &&
+        currentSongId != null &&
+        queue.isNotEmpty &&
+        queue[nextStartIndex].id == currentSongId;
+
     state = state.copyWith(
       queue: queue,
       currentQueueIndex: nextStartIndex,
@@ -400,7 +415,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         await _audioServiceManager.updateMediaItem(nextSong);
       }
     } catch (e) {
-      debugPrint('[Player] ensureAudioServiceInitialized error in setQueue: $e');
+      debugPrint(
+          '[Player] ensureAudioServiceInitialized error in setQueue: $e');
     }
 
     // 歌詞ファイルを読み込み（再生前に完了させることで、
@@ -427,7 +443,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
           initialPosition: shouldKeepPosition ? currentPosition : null,
         );
         await _videoPlaybackCoordinator.updateSong(nextSong);
-        
+
         // 既存の設定（シャッフル/リピート/速度）を反映
         _audioPlayer.setShuffleModeEnabled(state.shuffleMode == ShuffleMode.on);
         if (state.shuffleMode == ShuffleMode.on) {
@@ -444,25 +460,25 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         await _videoPlaybackCoordinator.setLooping(
           state.repeatMode == RepeatMode.one,
         );
-        
+
         // autoPlay が true の場合は再生を開始、または元々再生中だった場合は再開
         if (autoPlay || isCurrentlyPlaying) {
-            try {
+          try {
             await ensureAudioServiceInitialized();
             if (_audioServiceManager.isInitialized) {
               await _audioServiceManager.handler.play();
             } else {
               await _audioPlayer.play();
             }
-              // 無音スキップの適用（再生開始後に一度だけシーク）
-              _applySilenceSkipForCurrentSong();
+            // 無音スキップの適用（再生開始後に一度だけシーク）
+            _applySilenceSkipForCurrentSong();
           } catch (e) {
             debugPrint('[Player] autoplay via audio_service failed: $e');
             await _audioPlayer.play();
-              _applySilenceSkipForCurrentSong();
+            _applySilenceSkipForCurrentSong();
           }
         }
-        
+
         // State の isPlaying を正確に反映
         state = state.copyWith(isPlaying: autoPlay || isCurrentlyPlaying);
       } catch (e) {
@@ -487,7 +503,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       final settings = _ref.read(settingsViewModelProvider);
       final thresholdMs = settings.silenceSkipThreshold;
 
-      if (!settings.silenceSkipEnabled || thresholdMs <= 0 || !state.isPlaying) {
+      if (!settings.silenceSkipEnabled ||
+          thresholdMs <= 0 ||
+          !state.isPlaying) {
         _setNativeSkipSilenceEnabled(false);
         return;
       }
@@ -504,9 +522,12 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         final duration = state.duration;
         final position = state.position;
 
-        if (!_legacyStartSkipApplied && position <= const Duration(milliseconds: 250)) {
+        if (!_legacyStartSkipApplied &&
+            position <= const Duration(milliseconds: 250)) {
           final safeEnd = duration > Duration.zero
-              ? Duration(milliseconds: (duration.inMilliseconds - 150).clamp(0, duration.inMilliseconds))
+              ? Duration(
+                  milliseconds: (duration.inMilliseconds - 150)
+                      .clamp(0, duration.inMilliseconds))
               : threshold;
           final target = safeEnd < threshold ? safeEnd : threshold;
           if (target > position) {
@@ -545,12 +566,14 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         _audioPlayer.seek(threshold).catchError((e) {
           debugPrint('[Player] start silence clamp seek failed: $e');
         });
-        debugPrint('[Player] start silence overshoot clamped to ${threshold.inMilliseconds}ms');
+        debugPrint(
+            '[Player] start silence overshoot clamped to ${threshold.inMilliseconds}ms');
         return;
       }
 
       final inStartWindow = position <= threshold;
-      final inEndWindow = duration > Duration.zero && (duration - position) <= threshold;
+      final inEndWindow =
+          duration > Duration.zero && (duration - position) <= threshold;
 
       // Enable native silence-skip only in the configured windows:
       // - start: from 0s up to threshold
@@ -643,7 +666,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       currentIndex += 1;
     }
 
-    final keepPosition = currentSongId != null && queue.isNotEmpty && queue[currentIndex].id == currentSongId;
+    final keepPosition = currentSongId != null &&
+        queue.isNotEmpty &&
+        queue[currentIndex].id == currentSongId;
     state = state.copyWith(
       queue: queue,
       currentQueueIndex: currentIndex,
@@ -700,7 +725,9 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
 
     final nextIndex = currentIndex >= 0 && queue.isNotEmpty ? currentIndex : 0;
     final nextSong = queue.isNotEmpty ? queue[nextIndex] : null;
-    final keepPosition = currentSongId != null && nextSong != null && nextSong.id == currentSongId;
+    final keepPosition = currentSongId != null &&
+        nextSong != null &&
+        nextSong.id == currentSongId;
     state = state.copyWith(
       queue: queue,
       currentQueueIndex: nextIndex,
@@ -834,7 +861,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
     }
 
     if (sources.isNotEmpty) {
-      await _videoPlaybackCoordinator.muteAudioForVideoSource(state.currentSong);
+      await _videoPlaybackCoordinator
+          .muteAudioForVideoSource(state.currentSong);
       final concat = ConcatenatingAudioSource(children: sources);
       _queueSource = concat;
       try {
@@ -892,7 +920,8 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       if (restored.isNotEmpty) {
         // Use setQueue to restore internal audio player and state
         setQueue(restored, startIndex: idx, autoPlay: false);
-        debugPrint('[Player] restored queue from prefs: ${restored.length} items');
+        debugPrint(
+            '[Player] restored queue from prefs: ${restored.length} items');
       }
     } catch (e) {
       debugPrint('[Player] failed to restore queue prefs: $e');
@@ -930,7 +959,7 @@ class LibraryState {
   final List<Song> songs;
   final bool isLoading;
   final String? error;
-  final String sortBy;              // 'title', 'artist', 'album', 'duration'
+  final String sortBy; // 'title', 'artist', 'album', 'duration'
   final bool sortAscending;
 
   LibraryState({
@@ -1006,15 +1035,16 @@ class LibraryViewModel extends StateNotifier<LibraryState> {
   void _triggerLazyBackfill() {
     if (_isBackfillRunning) return;
     _isBackfillRunning = true;
-    _localImportUseCase.backfillUnparsed(limit: 200, batchSize: 30).whenComplete(() {
+    _localImportUseCase
+        .backfillUnparsed(limit: 200, batchSize: 1)
+        .whenComplete(() {
       _isBackfillRunning = false;
     });
   }
 
   /// ソートを変更
   void changeSortOrder(String sortBy) {
-    final newAscending =
-        state.sortBy == sortBy ? !state.sortAscending : true;
+    final newAscending = state.sortBy == sortBy ? !state.sortAscending : true;
     final sorted = _libraryUseCase.sortSongs(
       state.songs,
       sortBy: sortBy,
@@ -1030,7 +1060,8 @@ class LibraryViewModel extends StateNotifier<LibraryState> {
   /// 既存ライブラリに重複検出を適用
   Future<int> applyDuplicateDetectionToLibrary() async {
     try {
-      final removed = await _localImportUseCase.applyDuplicateDetectionToLibrary();
+      final removed =
+          await _localImportUseCase.applyDuplicateDetectionToLibrary();
       await refreshLibrary();
       return removed;
     } catch (_) {
@@ -1039,7 +1070,8 @@ class LibraryViewModel extends StateNotifier<LibraryState> {
   }
 
   /// 楽曲メタデータを更新
-  Future<void> updateSongMetadata(String songId, Map<String, dynamic> data) async {
+  Future<void> updateSongMetadata(
+      String songId, Map<String, dynamic> data) async {
     try {
       await _libraryUseCase.updateSongMetadata(songId, data);
       await loadLibrary();
@@ -1092,8 +1124,7 @@ class PlaylistState {
 class PlaylistViewModel extends StateNotifier<PlaylistState> {
   final PlaylistUseCase _playlistUseCase;
 
-  PlaylistViewModel(this._playlistUseCase)
-      : super(PlaylistState()) {
+  PlaylistViewModel(this._playlistUseCase) : super(PlaylistState()) {
     loadPlaylists();
   }
 
@@ -1111,7 +1142,8 @@ class PlaylistViewModel extends StateNotifier<PlaylistState> {
   /// プレイリストを作成
   Future<String?> createPlaylist(String name, {String? description}) async {
     try {
-      final id = await _playlistUseCase.createPlaylist(name, description: description);
+      final id =
+          await _playlistUseCase.createPlaylist(name, description: description);
       await loadPlaylists();
       return id;
     } catch (e) {
@@ -1298,7 +1330,8 @@ class SettingsViewModel extends StateNotifier<AppSettings> {
   }
 
   /// 無音スキップ設定を更新
-  Future<void> updateSilenceSkip({required bool enabled, required int threshold}) async {
+  Future<void> updateSilenceSkip(
+      {required bool enabled, required int threshold}) async {
     state = state.copyWith(
       silenceSkipEnabled: enabled,
       silenceSkipThreshold: threshold,
@@ -1416,18 +1449,17 @@ class LocalImportViewModel extends StateNotifier<LocalImportState> {
   Future<ImportResult> importFilesBatched(
     List<String> filePaths, {
     Map<String, String?>? lyricsByPath,
-    int batchSize = 30,
+    int batchSize = 1,
     bool? lazyParse,
     bool duplicateDetection = false,
   }) async {
     state = state.copyWith(
-      isImporting: true,
-      isLoading: true,
-      error: null,
-      processed: 0,
-      total: filePaths.length,
-      statusMessage: 'インポート準備中...'
-    );
+        isImporting: true,
+        isLoading: true,
+        error: null,
+        processed: 0,
+        total: filePaths.length,
+        statusMessage: 'インポート準備中...');
 
     try {
       final originalTotal = filePaths.length;
@@ -1459,25 +1491,25 @@ class LocalImportViewModel extends StateNotifier<LocalImportState> {
         isLoading: false,
         error: e.toString(),
       );
-      return const ImportResult(total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
+      return const ImportResult(
+          total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
     }
   }
 
   /// フォルダのバッチインポート
   Future<ImportResult> importFolderBatched(
     String folderPath, {
-    int batchSize = 30,
+    int batchSize = 1,
     bool? lazyParse,
     bool duplicateDetection = false,
   }) async {
     state = state.copyWith(
-      isImporting: true,
-      isLoading: true,
-      error: null,
-      processed: 0,
-      total: 0,
-      statusMessage: 'フォルダをスキャン中...'
-    );
+        isImporting: true,
+        isLoading: true,
+        error: null,
+        processed: 0,
+        total: 0,
+        statusMessage: 'フォルダをスキャン中...');
 
     try {
       final result = await _importUseCase.importAudioFolderBatched(
@@ -1507,7 +1539,8 @@ class LocalImportViewModel extends StateNotifier<LocalImportState> {
         isLoading: false,
         error: e.toString(),
       );
-      return const ImportResult(total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
+      return const ImportResult(
+          total: 0, imported: 0, skipped: 0, failed: 0, lazyParse: false);
     }
   }
 }
