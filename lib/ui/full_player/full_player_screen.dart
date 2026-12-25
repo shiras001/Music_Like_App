@@ -796,6 +796,8 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
     final textColor =
         theme.textTheme.bodyMedium?.color ?? theme.colorScheme.onSurface;
     final videoSize = videoController?.value.size ?? Size.zero;
+    final duration =
+        playerState.duration > Duration.zero ? playerState.duration : song.duration;
     final Widget mediaContent;
 
     if (videoController != null &&
@@ -853,17 +855,51 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                 child: Stack(
                   children: [
                     Positioned(
-                      top: 0,
-                      left: 0,
-                      child: IconButton(
-                        tooltip: l10n.close,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.close),
-                        color: textColor,
-                        style: IconButton.styleFrom(
-                          backgroundColor:
-                              theme.colorScheme.surface.withAlpha(180),
-                        ),
+                      top: 8,
+                      left: 16,
+                      right: 16,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: l10n.close,
+                            onPressed: () =>
+                                Navigator.of(context).maybePop(),
+                            icon: const Icon(Icons.close),
+                            color: textColor,
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  theme.colorScheme.surface.withAlpha(180),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  song.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  song.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     Positioned(
@@ -882,27 +918,39 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
                           ),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 24, 8, 4),
+                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                song.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
+                              _SeekBar(
+                                position: playerState.position,
+                                duration: duration,
+                                onSeek: (position) => ref
+                                    .read(playerViewModelProvider.notifier)
+                                    .seekTo(position),
                               ),
-                              Text(
-                                song.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: textColor,
-                                  fontSize: 12,
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      _formatDuration(playerState.position),
+                                      style: TextStyle(
+                                        color: textColor,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    Text(
+                                      _formatDuration(duration),
+                                      style: TextStyle(
+                                        color: textColor,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               Row(

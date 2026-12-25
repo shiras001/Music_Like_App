@@ -80,11 +80,6 @@ extension _LibraryTabDialogs on _LibraryTabState {
           SimpleDialogOption(
             onPressed: () async {
               Navigator.pop(context);
-              final ok = await RewardUnlockService.ensureUnlocked(
-                context,
-                l10n.editLyrics,
-              );
-              if (!ok) return;
               _showEditLyricsDialog(context, song);
             },
             child: Text(l10n.editManually),
@@ -92,11 +87,6 @@ extension _LibraryTabDialogs on _LibraryTabState {
           SimpleDialogOption(
             onPressed: () async {
               Navigator.pop(context);
-              final ok = await RewardUnlockService.ensureUnlocked(
-                context,
-                l10n.adjustTiming,
-              );
-              if (!ok) return;
               if (song.lyricsPath == null || song.lyricsPath!.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(l10n.lyricsFileNotFound)),
@@ -295,11 +285,6 @@ extension _LibraryTabDialogs on _LibraryTabState {
 
   Future<void> _showEditMetadataDialog(BuildContext context, Song song) async {
     final l10n = AppLocalizations.of(context)!;
-    final ok = await RewardUnlockService.ensureUnlocked(
-      context,
-      l10n.editSongInfo,
-    );
-    if (!ok) return;
     final titleController = TextEditingController(text: song.title);
     final artistController = TextEditingController(text: song.artist);
     final albumController = TextEditingController(text: song.album);
@@ -500,11 +485,6 @@ extension _LibraryTabDialogs on _LibraryTabState {
 
   Future<void> _showEditLyricsDialog(BuildContext context, Song song) async {
     final l10n = AppLocalizations.of(context)!;
-    final ok = await RewardUnlockService.ensureUnlocked(
-      context,
-      l10n.editLyrics,
-    );
-    if (!ok) return;
     final defaultLyricsPath = song.lyricsPath ??
         (song.localPath != null
             ? p.join(

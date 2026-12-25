@@ -170,8 +170,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
         _legacyStartSkipApplied = false;
         _legacyEndSkipApplied = false;
         _setNativeSkipSilenceEnabled(false);
-        _audioServiceManager.updateMediaItem(newSong);
-        unawaited(_videoPlaybackCoordinator.updateSong(newSong));
+        unawaited(_syncVideoPlaybackAndMediaItem(newSong));
         if (newSong.lyricsPath == null || newSong.lyricsPath!.isEmpty) {
           state = state.copyWith(lrcLines: const []);
         }
@@ -199,6 +198,13 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
       });
     } catch (e) {
       debugPrint('[PlayerViewModel] AudioService 初期化エラー: $e');
+    }
+  }
+
+  Future<void> _syncVideoPlaybackAndMediaItem(Song? song) async {
+    await _videoPlaybackCoordinator.updateSong(song);
+    if (song != null && _audioServiceManager.isInitialized) {
+      await _audioServiceManager.updateMediaItem(song);
     }
   }
 
@@ -445,7 +451,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
           initialIndex: nextStartIndex,
           initialPosition: shouldKeepPosition ? currentPosition : null,
         );
-        await _videoPlaybackCoordinator.updateSong(nextSong);
+        await _syncVideoPlaybackAndMediaItem(nextSong);
 
         // 既存の設定（シャッフル/リピート/速度）を反映
         _audioPlayer.setShuffleModeEnabled(state.shuffleMode == ShuffleMode.on);
@@ -874,7 +880,7 @@ class PlayerViewModel extends StateNotifier<PlayerState> {
           initialIndex: currentIndex,
           initialPosition: position,
         );
-        await _videoPlaybackCoordinator.updateSong(state.currentSong);
+        await _syncVideoPlaybackAndMediaItem(state.currentSong);
         if (resumeIfPlaying) {
           await ensureAudioServiceInitialized();
           if (_audioServiceManager.isInitialized) {

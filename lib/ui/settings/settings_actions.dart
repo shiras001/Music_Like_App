@@ -73,12 +73,6 @@ extension _SettingsActions on _SettingsTab {
 
   /// ローカルファイル選択と読込（複数ファイル対応）
   void _importLocalAudioFiles(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context)!;
-    final ok = await RewardUnlockService.ensureUnlocked(
-      context,
-      l10n.importFiles,
-    );
-    if (!ok) return;
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
@@ -228,12 +222,6 @@ extension _SettingsActions on _SettingsTab {
 
   /// フォルダ読み込み機能
   void _importFolderFiles(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context)!;
-    final ok = await RewardUnlockService.ensureUnlocked(
-      context,
-      l10n.importFolder,
-    );
-    if (!ok) return;
     final importer = ref.read(localImportViewModelProvider.notifier);
     final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
     final settings = ref.read(settingsViewModelProvider);
