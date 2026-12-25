@@ -17,6 +17,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
   final String? subtitle;
   final String? artworkUrl;
   final String? heroTag;
+  final String? playlistId;
 
   const _CategoryDetailScreen({
     required this.type,
@@ -25,6 +26,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
     this.subtitle,
     this.artworkUrl,
     this.heroTag,
+    this.playlistId,
   });
 
   @override
@@ -298,163 +300,161 @@ class _CategoryDetailScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.playlist_play,
-                  color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.playNext,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                ref.read(playerViewModelProvider.notifier).addToQueue(song);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      l10n.addedPlayNext(song.title),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.8,
+          child: ListView(
+            children: [
+              ListTile(
+                leading: Icon(Icons.playlist_play,
+                    color: Theme.of(context).iconTheme.color),
+                title: Text(l10n.playNext,
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color)),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  ref.read(playerViewModelProvider.notifier).addToQueue(song);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        l10n.addedPlayNext(song.title),
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.playlist_add,
-                  color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.addToPlaylist,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                _showAddToPlaylistDialog(context, ref, song);
-              },
-            ),
-            ListTile(
-              leading:
-                  Icon(Icons.lyrics, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.editLyrics,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                _showLyricsEditOptions(context, ref, song);
-              },
-            ),
-            ListTile(
-              leading:
-                  Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.editSongInfo,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                _showEditMetadataDialog(context, ref, song);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.download,
-                  color: Theme.of(context).iconTheme.color),
-              title: Text(l10n.download,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                _showSongDownloadDialog(context, song);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete, color: Colors.red),
-              title: Text(
-                type == CategoryDetailType.playlist
-                    ? _t(context,
-                        ja: 'プレイリストから削除',
-                        en: 'Remove from playlist',
-                        zh: '从播放列表移除',
-                        ko: '재생목록에서 제거',
-                        ru: 'Удалить из плейлиста')
-                    : l10n.commonDelete,
-                style: const TextStyle(color: Colors.red),
+                  );
+                },
               ),
-              onTap: () {
-                _tapFeedback(context);
-                Navigator.pop(context);
-                // 削除確認ダイアログを表示
-                showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    backgroundColor: Theme.of(context).colorScheme.surface,
-                    title: Text(
-                      type == CategoryDetailType.playlist
-                          ? _t(context,
-                              ja: 'プレイリストから削除', en: 'Remove from playlist')
-                          : '削除確認',
-                      style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyMedium?.color),
-                    ),
-                    content: Text(
-                      type == CategoryDetailType.playlist
-                          ? '「${song.title}」をこのプレイリストから削除しますか？'
-                          : '「${song.title}」を削除してもよろしいですか？',
-                      style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyMedium?.color),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(l10n.commonCancel,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary)),
+              ListTile(
+                leading: Icon(Icons.playlist_add,
+                    color: Theme.of(context).iconTheme.color),
+                title: Text(l10n.addToPlaylist,
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color)),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  _showAddToPlaylistDialog(context, ref, song);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.lyrics,
+                    color: Theme.of(context).iconTheme.color),
+                title: Text(l10n.editLyrics,
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color)),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  _showLyricsEditOptions(context, ref, song);
+                },
+              ),
+              ListTile(
+                leading:
+                    Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
+                title: Text(l10n.editSongInfo,
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color)),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  _showEditMetadataDialog(context, ref, song);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.download,
+                    color: Theme.of(context).iconTheme.color),
+                title: Text(l10n.download,
+                    style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color)),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  _showSongDownloadDialog(context, song);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.delete, color: Colors.red),
+                title: Text(
+                  type == CategoryDetailType.playlist
+                      ? _t(context,
+                          ja: 'プレイリストから削除',
+                          en: 'Remove from playlist',
+                          zh: '从播放列表移除',
+                          ko: '재생목록에서 제거',
+                          ru: 'Удалить из плейлиста')
+                      : l10n.commonDelete,
+                  style: const TextStyle(color: Colors.red),
+                ),
+                onTap: () {
+                  _tapFeedback(context);
+                  Navigator.pop(context);
+                  // 削除確認ダイアログを表示
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      title: Text(
+                        type == CategoryDetailType.playlist
+                            ? _t(context,
+                                ja: 'プレイリストから削除', en: 'Remove from playlist')
+                            : '削除確認',
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).textTheme.bodyMedium?.color),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          if (type == CategoryDetailType.playlist) {
-                            final playlists =
-                                ref.read(playlistViewModelProvider).playlists;
-                            Playlist? playlist;
-                            for (final item in playlists) {
-                              if (item.name == title) {
-                                playlist = item;
-                                break;
+                      content: Text(
+                        type == CategoryDetailType.playlist
+                            ? '「${song.title}」をこのプレイリストから削除しますか？'
+                            : '「${song.title}」を削除してもよろしいですか？',
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).textTheme.bodyMedium?.color),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(l10n.commonCancel,
+                              style: TextStyle(
+                                  color:
+                                      Theme.of(context).colorScheme.primary)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            if (type == CategoryDetailType.playlist) {
+                              if (playlistId != null) {
+                                ref
+                                    .read(playlistViewModelProvider.notifier)
+                                    .removeSongFromPlaylist(
+                                        playlistId!, song.id);
                               }
-                            }
-                            if (playlist != null) {
+                            } else {
                               ref
-                                  .read(playlistViewModelProvider.notifier)
-                                  .removeSongFromPlaylist(playlist.id, song.id);
+                                  .read(libraryViewModelProvider.notifier)
+                                  .deleteSong(song.id);
                             }
-                          } else {
-                            ref
-                                .read(libraryViewModelProvider.notifier)
-                                .deleteSong(song.id);
-                          }
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                type == CategoryDetailType.playlist
-                                    ? '「${song.title}」をプレイリストから削除しました'
-                                    : '「${song.title}」を削除しました',
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  type == CategoryDetailType.playlist
+                                      ? '「${song.title}」をプレイリストから削除しました'
+                                      : '「${song.title}」を削除しました',
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                        child: const Text('削除',
-                            style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ],
+                            );
+                          },
+                          child: const Text('削除',
+                              style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

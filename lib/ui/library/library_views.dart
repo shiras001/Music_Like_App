@@ -14,271 +14,187 @@ extension _LibraryTabViews on _LibraryTabState {
     final adStride = adInterval + 1;
     final adCount = adUnitId == null ? 0 : (songs.length ~/ adInterval);
 
-    final labels = <String>[
-      'あ',
-      'か',
-      'さ',
-      'た',
-      'な',
-      'は',
-      'ま',
-      'や',
-      'ら',
-      'わ',
-      ...List.generate(26, (index) => String.fromCharCode(65 + index)),
-      '#',
-    ];
+    final labels = List<String>.from(_libraryJumpLabels);
     if (_sortBy.endsWith('_desc')) {
       labels.setAll(0, List<String>.from(labels.reversed));
     }
 
-    return Row(
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        Expanded(
-          child: ListView.builder(
-            controller: _songsScrollController,
-            itemCount: songs.length + adCount,
-            itemBuilder: (context, index) {
-              if (adUnitId != null && (index + 1) % adStride == 0) {
-                return _NativeAdTile(adUnitId: adUnitId);
-              }
-              final adsBefore = adUnitId == null ? 0 : (index ~/ adStride);
-              final songIndex = index - adsBefore;
-              final song = songs[songIndex];
-              return ListTile(
-                leading: Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: song.artworkUrl != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: song.artworkUrl!.startsWith('http')
-                              ? Image.network(song.artworkUrl!,
-                                  fit: BoxFit.cover)
-                              : Image.file(File(song.artworkUrl!),
-                                  fit: BoxFit.cover),
-                        )
-                      : const Icon(Icons.music_note),
-                ),
-                title: Text(song.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(song.artist,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                onTap: () {
-                  _tapFeedback(context);
-                  ref
-                      .read(playerViewModelProvider.notifier)
-                      .setQueue(songs, startIndex: songIndex, autoPlay: true);
-                },
-                onLongPress: () {
-                  _tapFeedback(context);
-                  _showSongContextMenu(context, song, songs, songIndex);
-                },
-              );
-            },
-          ),
-        ),
-        SizedBox(
-          width: 44,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final itemHeight = constraints.maxHeight / labels.length;
-              return Stack(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      border: Border(
-                        left: BorderSide(
-                          color: Theme.of(context).dividerColor,
-                          width: 0.5,
-                        ),
+        Row(
+          children: [
+            Expanded(
+              child: ListView.builder(
+                controller: _songsScrollController,
+                itemCount: songs.length + adCount,
+                itemBuilder: (context, index) {
+                  if (adUnitId != null && (index + 1) % adStride == 0) {
+                    return _NativeAdTile(adUnitId: adUnitId);
+                  }
+                  final adsBefore = adUnitId == null ? 0 : (index ~/ adStride);
+                  final songIndex = index - adsBefore;
+                  final song = songs[songIndex];
+                  return ListTile(
+                    leading: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
                       ),
+                      child: song.artworkUrl != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: song.artworkUrl!.startsWith('http')
+                                  ? Image.network(song.artworkUrl!,
+                                      fit: BoxFit.cover)
+                                  : Image.file(File(song.artworkUrl!),
+                                      fit: BoxFit.cover),
+                            )
+                          : const Icon(Icons.music_note),
                     ),
-                  ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) {
-                      final index =
-                          ((details.localPosition.dy / itemHeight).floor())
-                              .clamp(0, labels.length - 1)
-                              .toInt();
+                    title: Text(song.title,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(song.artist,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () {
+                      _tapFeedback(context);
+                      ref.read(playerViewModelProvider.notifier).setQueue(songs,
+                          startIndex: songIndex, autoPlay: true);
+                    },
+                    onLongPress: () {
+                      _tapFeedback(context);
+                      _showSongContextMenu(context, song, songs, songIndex);
+                    },
+                  );
+                },
+              ),
+            ),
+            if (!_sortBy.startsWith('duration'))
+              SizedBox(
+                width: 30,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemHeight = constraints.maxHeight / labels.length;
+                    void selectAt(Offset position) {
+                      final index = (position.dy / itemHeight)
+                          .floor()
+                          .clamp(0, labels.length - 1)
+                          .toInt();
                       final label = labels[index];
                       updateJumpBarPopup(
                         label,
-                        top: (details.localPosition.dy - 18)
+                        top: (position.dy - 18)
                             .clamp(0, constraints.maxHeight - 36)
                             .toDouble(),
                       );
                       _jumpBarPopupTimer?.cancel();
                       _jumpBarPopupTimer =
                           Timer(const Duration(milliseconds: 700), () {
-                        if (mounted) {
-                          updateJumpBarPopup(null);
-                        }
+                        if (mounted) updateJumpBarPopup(null);
                       });
 
                       final targetIndex = songs.indexWhere(
-                        (song) => _readingInitial(song.title) == label,
+                        (song) =>
+                            _librarySortInitial(
+                              _sortBy.startsWith('artist')
+                                  ? song.artist
+                                  : song.title,
+                            ) ==
+                            label,
                       );
                       if (targetIndex < 0) return;
+                      final adsBefore =
+                          adUnitId == null ? 0 : targetIndex ~/ adInterval;
                       _songsScrollController.animateTo(
-                        (targetIndex * 66).toDouble(),
+                        (targetIndex * 72 + adsBefore * 84).toDouble(),
                         duration: const Duration(milliseconds: 250),
                         curve: Curves.easeOut,
                       );
-                    },
-                    child: Column(
-                      children: List.generate(labels.length, (index) {
-                        final label = labels[index];
-                        return SizedBox(
-                          height: itemHeight,
-                          width: 44,
-                          child: Center(
-                            child: Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: itemHeight < 14 ? 9 : 11,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.color,
+                    }
+
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            border: Border(
+                              left: BorderSide(
+                                color: Theme.of(context).dividerColor,
+                                width: 0.5,
                               ),
                             ),
                           ),
-                        );
-                      }),
-                    ),
-                  ),
-                  if (_jumpBarPopupLabel != null)
-                    Positioned(
-                      right: 52,
-                      top: _jumpBarPopupTop,
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 42,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Text(
-                            _jumpBarPopupLabel!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onPrimary,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        ),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (details) {
+                            selectAt(details.localPosition);
+                          },
+                          onVerticalDragStart: (details) =>
+                              selectAt(details.localPosition),
+                          onVerticalDragUpdate: (details) =>
+                              selectAt(details.localPosition),
+                          child: Column(
+                            children: List.generate(labels.length, (index) {
+                              final label = labels[index];
+                              return SizedBox(
+                                height: itemHeight,
+                                width: 30,
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: itemHeight < 14 ? 8 : 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
                           ),
                         ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+                        if (_jumpBarPopupLabel != null)
+                          Positioned(
+                            right: 38,
+                            top: _jumpBarPopupTop,
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 42,
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Text(
+                                  _jumpBarPopupLabel!,
+                                  style: TextStyle(
+                                    color:
+                                        Theme.of(context).colorScheme.onPrimary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+          ],
         ),
       ],
     );
-  }
-
-  String _readingInitial(String text) {
-    final value = text.trim();
-    if (value.isEmpty) return '#';
-    final first = value[0];
-    final code = first.codeUnitAt(0);
-    if (code >= 0x30 && code <= 0x39) return '#';
-    if (code >= 65 && code <= 90) return first;
-    if (code >= 97 && code <= 122) return first.toUpperCase();
-    if ((code >= 0x3041 && code <= 0x3096) ||
-        (code >= 0x30A1 && code <= 0x30FA)) {
-      const rows = <String, String>{
-        'あ': 'あ',
-        'い': 'あ',
-        'う': 'あ',
-        'え': 'あ',
-        'お': 'あ',
-        'か': 'か',
-        'き': 'か',
-        'く': 'か',
-        'け': 'か',
-        'こ': 'か',
-        'さ': 'さ',
-        'し': 'さ',
-        'す': 'さ',
-        'せ': 'さ',
-        'そ': 'さ',
-        'た': 'た',
-        'ち': 'た',
-        'つ': 'た',
-        'て': 'た',
-        'と': 'た',
-        'な': 'な',
-        'に': 'な',
-        'ぬ': 'な',
-        'ね': 'な',
-        'の': 'な',
-        'は': 'は',
-        'ひ': 'は',
-        'ふ': 'は',
-        'へ': 'は',
-        'ほ': 'は',
-        'ま': 'ま',
-        'み': 'ま',
-        'む': 'ま',
-        'め': 'ま',
-        'も': 'ま',
-        'や': 'や',
-        'ゆ': 'や',
-        'よ': 'や',
-        'ら': 'ら',
-        'り': 'ら',
-        'る': 'ら',
-        'れ': 'ら',
-        'ろ': 'ら',
-        'わ': 'わ',
-        'を': 'わ',
-        'ん': 'わ',
-      };
-      var normalized = first;
-      if (code >= 0x30A1) {
-        normalized = String.fromCharCode(code - 0x60);
-      }
-      if (RegExp('[ぁ-ん]').hasMatch(normalized)) {
-        return rows[normalized] ?? '#';
-      }
-      return rows[first] ?? '#';
-    }
-    const readings = <String, String>{
-      '愛': 'あ',
-      '青': 'あ',
-      '赤': 'あ',
-      '秋': 'あ',
-      '雨': 'あ',
-      '一': 'あ',
-      'い': 'あ',
-      '歌': 'か',
-      '海': 'か',
-      '風': 'か',
-      '春': 'は',
-      '花': 'は',
-      '夏': 'な',
-      '雪': 'ゆ',
-      '星': 'ほ',
-      '月': 'つ',
-      '空': 'そ',
-      '冬': 'ふ',
-      '山': 'や',
-      '川': 'か',
-      '東京': 'と',
-    };
-    return readings[first] ?? '#';
   }
 
   Widget _buildArtistsList(List<Song> songs) {
@@ -552,6 +468,7 @@ extension _LibraryTabViews on _LibraryTabState {
                   songs: playlistSongs,
                   artworkUrl: playlistArtworkUrl,
                   heroTag: heroTag,
+                  playlistId: playlist.id,
                 ),
               ),
             );

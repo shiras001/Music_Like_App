@@ -1,5 +1,100 @@
 part of '../app_ui.dart';
 
+const _libraryJumpLabels = [
+  'あ',
+  'か',
+  'さ',
+  'た',
+  'な',
+  'は',
+  'ま',
+  'や',
+  'ら',
+  'わ',
+  ...[
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+    'K',
+    'L',
+    'M',
+    'N',
+    'O',
+    'P',
+    'Q',
+    'R',
+    'S',
+    'T',
+    'U',
+    'V',
+    'W',
+    'X',
+    'Y',
+    'Z'
+  ],
+  '#',
+];
+
+String _librarySortInitial(String text) {
+  final value = text.trim();
+  if (value.isEmpty) return '#';
+  final first = value[0];
+  final code = first.codeUnitAt(0);
+  if (code >= 0x30 && code <= 0x39) return '#';
+  if (code >= 65 && code <= 90) return first;
+  if (code >= 97 && code <= 122) return first.toUpperCase();
+
+  final normalized = code >= 0x30A1 && code <= 0x30FA
+      ? String.fromCharCode(code - 0x60)
+      : first;
+  const kanaRows = <String, String>{
+    'あ': 'あぁぃいぅうぇえぉお',
+    'か': 'かがきぎくぐけげこご',
+    'さ': 'さざしじすずせぜそぞ',
+    'た': 'ただちぢっつづてでとど',
+    'な': 'なにぬねの',
+    'は': 'はばぱひびぴふぶぷへべぺほぼぽ',
+    'ま': 'まみむめも',
+    'や': 'ゃやゅゆょよ',
+    'ら': 'らりるれろ',
+    'わ': 'わをん',
+  };
+  for (final entry in kanaRows.entries) {
+    if (entry.value.contains(normalized)) return entry.key;
+  }
+
+  const kanjiReadings = <String, String>{
+    '愛': 'あ',
+    '青': 'あ',
+    '赤': 'あ',
+    '秋': 'あ',
+    '雨': 'あ',
+    '一': 'あ',
+    '歌': 'か',
+    '海': 'か',
+    '風': 'か',
+    '春': 'は',
+    '花': 'は',
+    '夏': 'な',
+    '雪': 'や',
+    '星': 'は',
+    '月': 'た',
+    '空': 'さ',
+    '冬': 'は',
+    '山': 'や',
+    '川': 'か',
+    '東': 'た',
+  };
+  return kanjiReadings[first] ?? '#';
+}
+
 mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
   TickerProvider get vsync;
 
@@ -32,7 +127,8 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
         LibraryCategory.playlists: prefs.getBool('show_playlists') ?? true,
       };
       _updateVisibleCategories();
-      _tabController = TabController(length: _visibleCategories.length, vsync: vsync);
+      _tabController =
+          TabController(length: _visibleCategories.length, vsync: vsync);
       _tabController.addListener(() {
         if (!_tabController.indexIsChanging) {
           setState(() {
@@ -50,15 +146,20 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
     if (_visibleCategories.isEmpty) {
       _visibleCategories = [LibraryCategory.songs];
     }
-    widget.onVisibleCategoriesChanged?.call(List<LibraryCategory>.from(_visibleCategories));
+    widget.onVisibleCategoriesChanged
+        ?.call(List<LibraryCategory>.from(_visibleCategories));
   }
 
   Future<void> _saveCategoryPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('show_songs', _categoryVisibility[LibraryCategory.songs]!);
-    await prefs.setBool('show_artists', _categoryVisibility[LibraryCategory.artists]!);
-    await prefs.setBool('show_albums', _categoryVisibility[LibraryCategory.albums]!);
-    await prefs.setBool('show_playlists', _categoryVisibility[LibraryCategory.playlists]!);
+    await prefs.setBool(
+        'show_songs', _categoryVisibility[LibraryCategory.songs]!);
+    await prefs.setBool(
+        'show_artists', _categoryVisibility[LibraryCategory.artists]!);
+    await prefs.setBool(
+        'show_albums', _categoryVisibility[LibraryCategory.albums]!);
+    await prefs.setBool(
+        'show_playlists', _categoryVisibility[LibraryCategory.playlists]!);
   }
 
   void _showEditCategoriesDialog() {
@@ -69,47 +170,65 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
           final l10n = AppLocalizations.of(context)!;
           return AlertDialog(
             backgroundColor: Theme.of(context).colorScheme.surface,
-            title: Text(l10n.categoryEditTitle, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+            title: Text(l10n.categoryEditTitle,
+                style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyMedium?.color)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 CheckboxListTile(
-                  title: Text(l10n.categorySongs, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  title: Text(l10n.categorySongs,
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).textTheme.bodyMedium?.color)),
                   value: _categoryVisibility[LibraryCategory.songs],
                   activeColor: Theme.of(context).colorScheme.primary,
                   onChanged: (value) {
                     setDialogState(() {
-                      _categoryVisibility[LibraryCategory.songs] = value ?? true;
+                      _categoryVisibility[LibraryCategory.songs] =
+                          value ?? true;
                     });
                   },
                 ),
                 CheckboxListTile(
-                  title: Text(l10n.categoryArtists, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  title: Text(l10n.categoryArtists,
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).textTheme.bodyMedium?.color)),
                   value: _categoryVisibility[LibraryCategory.artists],
                   activeColor: Theme.of(context).colorScheme.primary,
                   onChanged: (value) {
                     setDialogState(() {
-                      _categoryVisibility[LibraryCategory.artists] = value ?? true;
+                      _categoryVisibility[LibraryCategory.artists] =
+                          value ?? true;
                     });
                   },
                 ),
                 CheckboxListTile(
-                  title: Text(l10n.categoryAlbums, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  title: Text(l10n.categoryAlbums,
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).textTheme.bodyMedium?.color)),
                   value: _categoryVisibility[LibraryCategory.albums],
                   activeColor: Theme.of(context).colorScheme.primary,
                   onChanged: (value) {
                     setDialogState(() {
-                      _categoryVisibility[LibraryCategory.albums] = value ?? true;
+                      _categoryVisibility[LibraryCategory.albums] =
+                          value ?? true;
                     });
                   },
                 ),
                 CheckboxListTile(
-                  title: Text(l10n.categoryPlaylists, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  title: Text(l10n.categoryPlaylists,
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).textTheme.bodyMedium?.color)),
                   value: _categoryVisibility[LibraryCategory.playlists],
                   activeColor: Theme.of(context).colorScheme.primary,
                   onChanged: (value) {
                     setDialogState(() {
-                      _categoryVisibility[LibraryCategory.playlists] = value ?? true;
+                      _categoryVisibility[LibraryCategory.playlists] =
+                          value ?? true;
                     });
                   },
                 ),
@@ -118,7 +237,8 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(l10n.commonCancel, style: const TextStyle(color: Colors.grey)),
+                child: Text(l10n.commonCancel,
+                    style: const TextStyle(color: Colors.grey)),
               ),
               TextButton(
                 onPressed: () {
@@ -134,7 +254,8 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
                       debugPrint('Error disposing TabController: $e');
                     }
 
-                    _tabController = TabController(length: _visibleCategories.length, vsync: vsync);
+                    _tabController = TabController(
+                        length: _visibleCategories.length, vsync: vsync);
                     _tabController.addListener(() {
                       if (!_tabController.indexIsChanging) {
                         setState(() {
@@ -146,7 +267,8 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
                 },
                 child: Text(
                   l10n.commonSave,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.primary),
                 ),
               ),
             ],
@@ -193,37 +315,49 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
           backgroundColor: Theme.of(context).colorScheme.surface,
           children: [
             RadioListTile<String>(
-              title: Text(l10n.sortTitleAsc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortTitleAsc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'title_asc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
             ),
             RadioListTile<String>(
-              title: Text(l10n.sortTitleDesc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortTitleDesc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'title_desc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
             ),
             RadioListTile<String>(
-              title: Text(l10n.sortArtistAsc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortArtistAsc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'artist_asc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
             ),
             RadioListTile<String>(
-              title: Text(l10n.sortArtistDesc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortArtistDesc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'artist_desc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
             ),
             RadioListTile<String>(
-              title: Text(l10n.sortDurationAsc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortDurationAsc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'duration_asc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
             ),
             RadioListTile<String>(
-              title: Text(l10n.sortDurationDesc, style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
+              title: Text(l10n.sortDurationDesc,
+                  style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color)),
               value: 'duration_desc',
               groupValue: _sortBy,
               onChanged: (v) => Navigator.pop(context, v),
@@ -261,19 +395,28 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
 
   List<Song> _sortSongs(List<Song> songs) {
     final sortedSongs = List<Song>.from(songs);
+    final descending = _sortBy.endsWith('_desc');
+    final labels = List<String>.from(_libraryJumpLabels);
+    if (descending) {
+      labels.setAll(0, List<String>.from(labels.reversed));
+    }
 
     switch (_sortBy) {
       case 'title_asc':
-        sortedSongs.sort((a, b) => a.title.compareTo(b.title));
-        break;
       case 'title_desc':
-        sortedSongs.sort((a, b) => b.title.compareTo(a.title));
-        break;
       case 'artist_asc':
-        sortedSongs.sort((a, b) => a.artist.compareTo(b.artist));
-        break;
       case 'artist_desc':
-        sortedSongs.sort((a, b) => b.artist.compareTo(a.artist));
+        final sortByArtist = _sortBy.startsWith('artist');
+        sortedSongs.sort((a, b) {
+          final aKey = sortByArtist ? a.artist : a.title;
+          final bKey = sortByArtist ? b.artist : b.title;
+          final aRank = labels.indexOf(_librarySortInitial(aKey));
+          final bRank = labels.indexOf(_librarySortInitial(bKey));
+          final rankComparison = aRank.compareTo(bRank);
+          if (rankComparison != 0) return rankComparison;
+          final comparison = aKey.toLowerCase().compareTo(bKey.toLowerCase());
+          return descending ? -comparison : comparison;
+        });
         break;
       case 'duration_asc':
         sortedSongs.sort((a, b) => a.duration.compareTo(b.duration));
@@ -333,7 +476,8 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
       reverseTransitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        final curve =
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
         final slide = Tween<Offset>(
           begin: const Offset(0, 0.04),
           end: Offset.zero,

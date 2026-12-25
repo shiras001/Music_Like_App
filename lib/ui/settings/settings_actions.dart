@@ -8,12 +8,12 @@ Future<String?> _persistPickedFile(PlatformFile file,
     if (!targetDir.existsSync()) {
       await targetDir.create(recursive: true);
     }
-    final baseName = p.basenameWithoutExtension(file.name);
-    final extension = p.extension(file.name);
-    final targetPath = p.join(
+    final importDir = Directory(p.join(
       targetDir.path,
-      '${baseName}_${DateTime.now().millisecondsSinceEpoch}$extension',
-    );
+      '${p.basenameWithoutExtension(file.name)}_${DateTime.now().microsecondsSinceEpoch}',
+    ));
+    await importDir.create(recursive: true);
+    final targetPath = p.join(importDir.path, p.basename(file.name));
 
     if (file.path != null) {
       final source = File(file.path!);
@@ -35,6 +35,14 @@ Future<String?> _persistPickedFile(PlatformFile file,
 }
 
 extension _SettingsActions on _SettingsTab {
+  String _pickedFileExtension(PlatformFile file) {
+    final extension = file.extension?.trim();
+    if (extension != null && extension.isNotEmpty) {
+      return extension.toLowerCase();
+    }
+    return p.extension(file.name).replaceFirst('.', '').toLowerCase();
+  }
+
   /// YouTube動画情報を取得して確認ダイアログを表示
   void _showYouTubeConfirmDialog(
     BuildContext context,
@@ -88,8 +96,10 @@ extension _SettingsActions on _SettingsTab {
 
     try {
       final pickResult = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
+        type: Platform.isIOS ? FileType.any : FileType.custom,
+        allowedExtensions: Platform.isIOS
+            ? null
+            : ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );
@@ -102,7 +112,7 @@ extension _SettingsActions on _SettingsTab {
 
         // ファイルを音声ファイルと歌詞ファイルに分類
         for (final file in pickResult.files) {
-          final extension = file.extension?.toLowerCase();
+          final extension = _pickedFileExtension(file);
           debugPrint('[LocalFile] ファイル: ${file.name} (拡張子: $extension)');
 
           if (extension == 'lrc') {
@@ -243,7 +253,8 @@ extension _SettingsActions on _SettingsTab {
         _pushAppMessage(context, 'ストレージ権限が必要です');
         return;
       }
-      final folderPath = await FilePicker.platform.getDirectoryPath();
+      final folderPath =
+          Platform.isIOS ? null : await FilePicker.platform.getDirectoryPath();
       if (!context.mounted) return;
       if (folderPath == null) {
         if (Platform.isIOS) {
@@ -254,7 +265,7 @@ extension _SettingsActions on _SettingsTab {
         }
       }
 
-      if (folderPath != null) {
+      if (folderPath != null && !Platform.isIOS) {
         debugPrint('[Folder] 選択されたフォルダ: $folderPath');
 
         // Directory に直接アクセスできる場合は従来処理
@@ -279,14 +290,16 @@ extension _SettingsActions on _SettingsTab {
         }
       }
 
-      // Android 14 などで content:// が返り Directory へアクセスできない場合は
-      // ファイル選択ダイアログへフォールバックして個別ファイルをインポートする
+      // iOSでは選択フォルダのセキュリティスコープを維持できないため、
+      // フォルダ内のファイルを複数選択して取り込む。
       debugPrint('[Folder] Directory にアクセス不可、ファイル選択へフォールバック');
-      _pushAppMessage(context, 'フォルダへアクセスできません。ファイルを個別選択します...');
+      _pushAppMessage(context, 'フォルダ内の音声ファイルとLRCファイルを選択してください...');
 
       final pickResult = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
+        type: Platform.isIOS ? FileType.any : FileType.custom,
+        allowedExtensions: Platform.isIOS
+            ? null
+            : ['aac', 'mp3', 'm4a', 'flac', 'wav', 'mp4', 'lrc'],
         allowMultiple: true,
         withReadStream: true,
       );
@@ -300,7 +313,7 @@ extension _SettingsActions on _SettingsTab {
       final audioFiles = <PlatformFile>[];
       final lrcFiles = <PlatformFile>[];
       for (final file in pickResult.files) {
-        final extension = file.extension?.toLowerCase();
+        final extension = _pickedFileExtension(file);
         if (extension == 'lrc') {
           lrcFiles.add(file);
         } else if (supportedAudioExtensions.contains(extension)) {
@@ -392,7 +405,7 @@ extension _SettingsActions on _SettingsTab {
         audioPaths,
         lyricsByPath: lyricsByPath,
         batchSize: 1,
-        lazyParse: audioPaths.length >= 500,
+        lazyParse: false,
         duplicateDetection: settings.localFileSettings.duplicateDetection,
       );
 

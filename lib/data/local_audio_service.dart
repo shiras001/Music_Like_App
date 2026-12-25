@@ -483,6 +483,44 @@ class LocalAudioServiceImpl implements ILocalAudioService {
     return null;
   }
 
+  static List<int>? _readMp4MoovFromEnd(File file, int fileLength) {
+    const tailLimit = 16 * 1024 * 1024;
+    final tailLength = math.min(fileLength, tailLimit);
+    final handle = file.openSync();
+    try {
+      handle.setPositionSync(fileLength - tailLength);
+      final tail = handle.readSync(tailLength);
+      for (var marker = 4; marker + 4 <= tail.length; marker++) {
+        if (tail[marker] != 0x6d ||
+            tail[marker + 1] != 0x6f ||
+            tail[marker + 2] != 0x6f ||
+            tail[marker + 3] != 0x76) {
+          continue;
+        }
+
+        final start = marker - 4;
+        var headerSize = 8;
+        var boxSize = _readUint32(tail, start);
+        if (boxSize == 1) {
+          if (start + 16 > tail.length) continue;
+          headerSize = 16;
+          boxSize = 0;
+          for (var index = start + 8; index < start + 16; index++) {
+            boxSize = (boxSize << 8) | tail[index];
+          }
+        } else if (boxSize == 0) {
+          boxSize = tail.length - start;
+        }
+
+        if (boxSize < headerSize || boxSize > tail.length - start) continue;
+        return tail.sublist(start, start + boxSize);
+      }
+    } finally {
+      handle.closeSync();
+    }
+    return null;
+  }
+
   // ID3v2 frame検索: エンコーディングバイトを考慮してデコード
   // Parse ID3v2 frames (supports v2.2, v2.3, v2.4) and retrieve a specific text frame
   static Map<String, List<int>> _parseId3Frames(List<int> bytes) {
@@ -1141,16 +1179,36 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
       List<int>? artwork;
 
       if (ext == '.m4a' || ext == '.mp4') {
-        final name = LocalAudioServiceImpl._findMp4AtomText(
+        var name = LocalAudioServiceImpl._findMp4AtomText(
             bytes, [0xA9, 0x6E, 0x61, 0x6D]);
-        final art = LocalAudioServiceImpl._findMp4AtomText(
+        var art = LocalAudioServiceImpl._findMp4AtomText(
             bytes, [0xA9, 0x41, 0x52, 0x54]);
-        final alb = LocalAudioServiceImpl._findMp4AtomText(
+        var alb = LocalAudioServiceImpl._findMp4AtomText(
             bytes, [0xA9, 0x61, 0x6C, 0x62]);
+        if ((name == null || art == null || alb == null) &&
+            LocalAudioServiceImpl._findMp4Box(
+                  bytes,
+                  [0x6d, 0x6f, 0x6f, 0x76],
+                ) ==
+                null) {
+          final moov = LocalAudioServiceImpl._readMp4MoovFromEnd(
+            file,
+            fileLen,
+          );
+          if (moov != null) {
+            name ??= LocalAudioServiceImpl._findMp4AtomText(
+                moov, [0xA9, 0x6E, 0x61, 0x6D]);
+            art ??= LocalAudioServiceImpl._findMp4AtomText(
+                moov, [0xA9, 0x41, 0x52, 0x54]);
+            alb ??= LocalAudioServiceImpl._findMp4AtomText(
+                moov, [0xA9, 0x61, 0x6C, 0x62]);
+            artwork = LocalAudioServiceImpl._findMp4Image(moov);
+          }
+        }
         if (name != null && name.isNotEmpty) title = name;
         if (art != null && art.isNotEmpty) artist = art;
         if (alb != null && alb.isNotEmpty) album = alb;
-        artwork = LocalAudioServiceImpl._findMp4Image(bytes);
+        artwork ??= LocalAudioServiceImpl._findMp4Image(bytes);
       }
 
       if (ext == '.mp3') {
