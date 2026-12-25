@@ -484,7 +484,7 @@ class LocalAudioServiceImpl implements ILocalAudioService {
   }
 
   static List<int>? _readMp4MoovFromEnd(File file, int fileLength) {
-    const tailLimit = 16 * 1024 * 1024;
+    const tailLimit = 64 * 1024 * 1024;
     final tailLength = math.min(fileLength, tailLimit);
     final handle = file.openSync();
     try {
@@ -1225,8 +1225,16 @@ List<Map<String, dynamic>> _computeMetadataBatch(Map<String, dynamic> args) {
       }
 
       // Simple duration estimate using file size
-      const int estimatedBitrate = 128000; // bits per second
-      final durationSeconds = ((fileLen * 8) / estimatedBitrate).toInt();
+      var durationSeconds = 0;
+      if (ext == '.m4a' || ext == '.mp4') {
+        final parsedDuration =
+            LocalAudioServiceImpl._parseMp4DurationFromMvhd(bytes);
+        durationSeconds = parsedDuration?.inSeconds ?? 0;
+      }
+      if (durationSeconds <= 0) {
+        const int estimatedBitrate = 128000; // bits per second
+        durationSeconds = ((fileLen * 8) / estimatedBitrate).toInt();
+      }
 
       final thumbBytes = _createThumbnailBytes(artwork);
 

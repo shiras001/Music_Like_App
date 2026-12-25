@@ -56,9 +56,15 @@ Future<void> _showSongDownloadDialog(
               if (sourcePath == null) return;
               final source = File(sourcePath);
               if (!await source.exists()) return;
+              final extension = p.extension(sourcePath);
+              final safeTitle =
+                  song.title.replaceAll(RegExp(r'[\\\\/:*?"<>|]'), '_').trim();
+              final fileName = safeTitle.isEmpty
+                  ? p.basename(sourcePath)
+                  : '$safeTitle$extension';
               await FilePicker.platform.saveFile(
                 dialogTitle: l10n.download,
-                fileName: p.basename(sourcePath),
+                fileName: fileName,
                 bytes: await source.readAsBytes(),
               );
             },

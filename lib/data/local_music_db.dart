@@ -9,7 +9,7 @@ import '../domain/entities.dart';
 class LocalMusicDb {
   static final LocalMusicDb instance = LocalMusicDb._internal();
   static const _dbName = 'music_like.db';
-  static const _dbVersion = 1;
+  static const _dbVersion = 2;
 
   Database? _db;
 
@@ -40,10 +40,20 @@ class LocalMusicDb {
             lyrics_path TEXT,
             is_local INTEGER,
             parsed_at INTEGER,
-            parse_state INTEGER
+            parse_state INTEGER,
+            title_reading TEXT,
+            artist_reading TEXT,
+            album_reading TEXT
           );
         ''');
         await db.execute('CREATE INDEX idx_tracks_path ON tracks(file_path);');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE tracks ADD COLUMN title_reading TEXT');
+          await db.execute('ALTER TABLE tracks ADD COLUMN artist_reading TEXT');
+          await db.execute('ALTER TABLE tracks ADD COLUMN album_reading TEXT');
+        }
       },
     );
   }
@@ -64,6 +74,9 @@ class LocalMusicDb {
           'title': song.title,
           'artist': song.artist,
           'album': song.album,
+          'title_reading': song.titleReading,
+          'artist_reading': song.artistReading,
+          'album_reading': song.albumReading,
           'duration_ms': song.duration.inMilliseconds,
           'file_format': song.fileFormat,
           'artwork_thumb_path': song.artworkUrl,
@@ -86,12 +99,14 @@ class LocalMusicDb {
 
   Future<Song?> getSongById(String id) async {
     final db = await database;
-    final rows = await db.query('tracks', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows =
+        await db.query('tracks', where: 'id = ?', whereArgs: [id], limit: 1);
     if (rows.isEmpty) return null;
     return _mapRowToSong(rows.first);
   }
 
-  Future<void> updateSongMetadata(String songId, Map<String, dynamic> data) async {
+  Future<void> updateSongMetadata(
+      String songId, Map<String, dynamic> data) async {
     final db = await database;
     if (data.isEmpty) return;
 
@@ -99,10 +114,20 @@ class LocalMusicDb {
     if (data['title'] != null) updateData['title'] = data['title'];
     if (data['artist'] != null) updateData['artist'] = data['artist'];
     if (data['album'] != null) updateData['album'] = data['album'];
-    if (data['artworkUrl'] != null) updateData['artwork_thumb_path'] = data['artworkUrl'];
-    if (data['lyricsPath'] != null) updateData['lyrics_path'] = data['lyricsPath'];
-    if (data['fileFormat'] != null) updateData['file_format'] = data['fileFormat'];
-    if (data['durationMs'] != null) updateData['duration_ms'] = data['durationMs'];
+    if (data['titleReading'] != null)
+      updateData['title_reading'] = data['titleReading'];
+    if (data['artistReading'] != null)
+      updateData['artist_reading'] = data['artistReading'];
+    if (data['albumReading'] != null)
+      updateData['album_reading'] = data['albumReading'];
+    if (data['artworkUrl'] != null)
+      updateData['artwork_thumb_path'] = data['artworkUrl'];
+    if (data['lyricsPath'] != null)
+      updateData['lyrics_path'] = data['lyricsPath'];
+    if (data['fileFormat'] != null)
+      updateData['file_format'] = data['fileFormat'];
+    if (data['durationMs'] != null)
+      updateData['duration_ms'] = data['durationMs'];
 
     if (updateData.isEmpty) return;
     updateData['parse_state'] = 1;
@@ -128,7 +153,8 @@ class LocalMusicDb {
 
     const chunkSize = 900; // SQLite parameter limit safety
     for (var i = 0; i < paths.length; i += chunkSize) {
-      final chunk = paths.sublist(i, i + chunkSize > paths.length ? paths.length : i + chunkSize);
+      final chunk = paths.sublist(
+          i, i + chunkSize > paths.length ? paths.length : i + chunkSize);
       final placeholders = List.filled(chunk.length, '?').join(',');
       final rows = await db.query(
         'tracks',
@@ -165,6 +191,9 @@ class LocalMusicDb {
       title: (row['title'] as String?) ?? 'Unknown Title',
       artist: (row['artist'] as String?) ?? 'Unknown Artist',
       album: (row['album'] as String?) ?? 'Unknown Album',
+      titleReading: row['title_reading'] as String?,
+      artistReading: row['artist_reading'] as String?,
+      albumReading: row['album_reading'] as String?,
       artworkUrl: row['artwork_thumb_path'] as String?,
       duration: Duration(milliseconds: (row['duration_ms'] as int?) ?? 0),
       fileFormat: (row['file_format'] as String?) ?? 'UNKNOWN',

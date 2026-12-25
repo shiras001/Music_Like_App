@@ -32,6 +32,50 @@ class _CategoryDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final libraryState = ref.watch(libraryViewModelProvider);
+    final playlistState = ref.watch(playlistViewModelProvider);
+    List<Song> currentSongs = songs;
+    if (type == CategoryDetailType.artist) {
+      currentSongs =
+          libraryState.songs.where((song) => song.artist == title).toList();
+    } else if (type == CategoryDetailType.album) {
+      currentSongs = libraryState.songs
+          .where((song) =>
+              song.album == title &&
+              (subtitle == null || song.artist == subtitle))
+          .toList();
+    } else if (type == CategoryDetailType.playlist && playlistId != null) {
+      final playlist = playlistState.playlists
+          .where((item) => item.id == playlistId)
+          .firstOrNull;
+      if (playlist != null) {
+        currentSongs = playlist.songIds
+            .map((songId) => libraryState.songs
+                .where((song) => song.id == songId)
+                .firstOrNull)
+            .whereType<Song>()
+            .toList();
+      } else {
+        currentSongs = const [];
+      }
+    }
+    if (type != CategoryDetailType.playlist && currentSongs.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) Navigator.of(context).pop();
+      });
+    }
+    if (type == CategoryDetailType.playlist &&
+        playlistId != null &&
+        playlistState.playlists.every((item) => item.id != playlistId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) Navigator.of(context).pop();
+      });
+    }
+    if (type == CategoryDetailType.playlist && currentSongs.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) Navigator.of(context).pop();
+      });
+    }
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       bottomNavigationBar: const MiniPlayer(),
@@ -94,7 +138,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            l10n.songCount(songs.length),
+                            l10n.songCount(currentSongs.length),
                             style: const TextStyle(
                                 color: Colors.grey, fontSize: 14),
                             textAlign: TextAlign.center,
@@ -119,10 +163,10 @@ class _CategoryDetailScreen extends ConsumerWidget {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         _tapFeedback(context);
-                        if (songs.isNotEmpty) {
+                        if (currentSongs.isNotEmpty) {
                           ref
                               .read(playerViewModelProvider.notifier)
-                              .setQueue(songs, startIndex: 0);
+                              .setQueue(currentSongs, startIndex: 0);
                         }
                       },
                       icon: Icon(Icons.play_arrow,
@@ -149,10 +193,10 @@ class _CategoryDetailScreen extends ConsumerWidget {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         _tapFeedback(context);
-                        if (songs.isNotEmpty) {
+                        if (currentSongs.isNotEmpty) {
                           ref
                               .read(playerViewModelProvider.notifier)
-                              .setQueue(songs, startIndex: 0);
+                              .setQueue(currentSongs, startIndex: 0);
                           ref
                               .read(playerViewModelProvider.notifier)
                               .toggleShuffle();
@@ -185,7 +229,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
           SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                final song = songs[index];
+                final song = currentSongs[index];
                 return ListTile(
                   leading: Container(
                     width: 32,
@@ -226,17 +270,18 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   ),
                   onTap: () {
                     _tapFeedback(context);
-                    ref
-                        .read(playerViewModelProvider.notifier)
-                        .setQueue(songs, startIndex: index, autoPlay: true);
+                    ref.read(playerViewModelProvider.notifier).setQueue(
+                        currentSongs,
+                        startIndex: index,
+                        autoPlay: true);
                   },
                   onLongPress: () {
                     _tapFeedback(context);
-                    _showSongContextMenu(context, ref, song, songs);
+                    _showSongContextMenu(context, ref, song, currentSongs);
                   },
                 );
               },
-              childCount: songs.length,
+              childCount: currentSongs.length,
             ),
           ),
         ],
@@ -421,17 +466,17 @@ class _CategoryDetailScreen extends ConsumerWidget {
                                       Theme.of(context).colorScheme.primary)),
                         ),
                         TextButton(
-                          onPressed: () {
+                          onPressed: () async {
                             Navigator.pop(context);
                             if (type == CategoryDetailType.playlist) {
                               if (playlistId != null) {
-                                ref
+                                await ref
                                     .read(playlistViewModelProvider.notifier)
                                     .removeSongFromPlaylist(
                                         playlistId!, song.id);
                               }
                             } else {
-                              ref
+                              await ref
                                   .read(libraryViewModelProvider.notifier)
                                   .deleteSong(song.id);
                             }
@@ -653,6 +698,12 @@ class _CategoryDetailScreen extends ConsumerWidget {
     final titleController = TextEditingController(text: song.title);
     final artistController = TextEditingController(text: song.artist);
     final albumController = TextEditingController(text: song.album);
+    final titleReadingController =
+        TextEditingController(text: song.titleReading ?? '');
+    final artistReadingController =
+        TextEditingController(text: song.artistReading ?? '');
+    final albumReadingController =
+        TextEditingController(text: song.albumReading ?? '');
     String? selectedArtworkPath = song.artworkUrl;
 
     showDialog(
@@ -834,6 +885,27 @@ class _CategoryDetailScreen extends ConsumerWidget {
                   ),
                   cursorColor: Theme.of(dialogContext).colorScheme.primary,
                 ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'タイトルのふりがな',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: artistReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'アーティストのふりがな',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: albumReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'アルバムのふりがな',
+                  ),
+                ),
               ],
             ),
           ),
@@ -882,6 +954,9 @@ class _CategoryDetailScreen extends ConsumerWidget {
                     'album': albumController.text.trim(),
                     'artworkUrl': finalArtworkPath,
                     'localPath': song.localPath,
+                    'titleReading': titleReadingController.text.trim(),
+                    'artistReading': artistReadingController.text.trim(),
+                    'albumReading': albumReadingController.text.trim(),
                   },
                 );
                 _successFeedback();

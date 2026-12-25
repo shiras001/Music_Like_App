@@ -379,6 +379,12 @@ extension _LibraryTabDialogs on _LibraryTabState {
     final titleController = TextEditingController(text: song.title);
     final artistController = TextEditingController(text: song.artist);
     final albumController = TextEditingController(text: song.album);
+    final titleReadingController =
+        TextEditingController(text: song.titleReading ?? '');
+    final artistReadingController =
+        TextEditingController(text: song.artistReading ?? '');
+    final albumReadingController =
+        TextEditingController(text: song.albumReading ?? '');
     String? selectedArtworkPath = song.artworkUrl;
 
     showDialog(
@@ -556,6 +562,27 @@ extension _LibraryTabDialogs on _LibraryTabState {
                   ),
                   cursorColor: Theme.of(dialogContext).colorScheme.primary,
                 ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'タイトルのふりがな',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: artistReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'アーティストのふりがな',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: albumReadingController,
+                  decoration: const InputDecoration(
+                    labelText: 'アルバムのふりがな',
+                  ),
+                ),
               ],
             ),
           ),
@@ -591,6 +618,9 @@ extension _LibraryTabDialogs on _LibraryTabState {
                     'artist': artistController.text.trim(),
                     'album': albumController.text.trim(),
                     'artworkUrl': finalArtworkPath,
+                    'titleReading': titleReadingController.text.trim(),
+                    'artistReading': artistReadingController.text.trim(),
+                    'albumReading': albumReadingController.text.trim(),
                   },
                 );
                 _successFeedback();

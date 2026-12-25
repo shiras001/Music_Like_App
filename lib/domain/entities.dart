@@ -1,6 +1,6 @@
 /// ドメイン層のエンティティ（ビジネスロジック層）
 /// 楽曲、プレイリスト、アーティスト、アルバム、ユーザー設定のモデル定義
-/// 
+///
 // ============================================================================
 // 楽曲エンティティ
 // ============================================================================
@@ -9,15 +9,18 @@ class Song {
   final String title;
   final String artist;
   final String album;
+  final String? titleReading;
+  final String? artistReading;
+  final String? albumReading;
   final String? artworkUrl;
   final Duration duration;
-  final String fileFormat;        // 'AAC', 'MP3', 'FLAC', 'M4A', 'AIFF', 'WAV'
-  final bool isLossless;          // ロスレス判定
-  final bool isDolbyAtmos;        // Dolby Atmos（空間オーディオ）対応
-  final double volumeOffsetDb;    // ±dB単位での楽曲単位音量オフセット
-  final String? localPath;        // ローカルファイルパス（ローカル曲の場合）
-  final bool isLocal;             // ローカルファイルか
-  final String? lyricsPath;       // 歌詞ファイルパス（LRC形式）
+  final String fileFormat; // 'AAC', 'MP3', 'FLAC', 'M4A', 'AIFF', 'WAV'
+  final bool isLossless; // ロスレス判定
+  final bool isDolbyAtmos; // Dolby Atmos（空間オーディオ）対応
+  final double volumeOffsetDb; // ±dB単位での楽曲単位音量オフセット
+  final String? localPath; // ローカルファイルパス（ローカル曲の場合）
+  final bool isLocal; // ローカルファイルか
+  final String? lyricsPath; // 歌詞ファイルパス（LRC形式）
 
   bool get isVideo =>
       fileFormat.toLowerCase() == 'mp4' ||
@@ -28,6 +31,9 @@ class Song {
     required this.title,
     required this.artist,
     required this.album,
+    this.titleReading,
+    this.artistReading,
+    this.albumReading,
     this.artworkUrl,
     required this.duration,
     required this.fileFormat,
@@ -45,6 +51,9 @@ class Song {
     String? title,
     String? artist,
     String? album,
+    String? titleReading,
+    String? artistReading,
+    String? albumReading,
     String? artworkUrl,
     Duration? duration,
     String? fileFormat,
@@ -60,6 +69,9 @@ class Song {
       title: title ?? this.title,
       artist: artist ?? this.artist,
       album: album ?? this.album,
+      titleReading: titleReading ?? this.titleReading,
+      artistReading: artistReading ?? this.artistReading,
+      albumReading: albumReading ?? this.albumReading,
       artworkUrl: artworkUrl ?? this.artworkUrl,
       duration: duration ?? this.duration,
       fileFormat: fileFormat ?? this.fileFormat,
@@ -79,11 +91,11 @@ class Song {
 class Playlist {
   final String id;
   final String name;
-  final List<String> songIds;      // 楽曲IDのリスト
-  final String? description;       // プレイリストの説明
-  final String? coverUrl;          // プレイリストカバー画像
-  final DateTime createdAt;        // 作成日時
-  final DateTime? updatedAt;       // 更新日時
+  final List<String> songIds; // 楽曲IDのリスト
+  final String? description; // プレイリストの説明
+  final String? coverUrl; // プレイリストカバー画像
+  final DateTime createdAt; // 作成日時
+  final DateTime? updatedAt; // 更新日時
 
   Playlist({
     required this.id,
@@ -136,7 +148,9 @@ class Playlist {
       description: json['description'] as String?,
       coverUrl: json['coverUrl'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
-      updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int) : null,
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int)
+          : null,
     );
   }
 }
@@ -147,9 +161,9 @@ class Playlist {
 class Artist {
   final String id;
   final String name;
-  final String? bio;               // アーティスト説明
-  final String? imageUrl;          // アーティスト画像
-  final List<String> songIds;      // アーティストの楽曲ID一覧
+  final String? bio; // アーティスト説明
+  final String? imageUrl; // アーティスト画像
+  final List<String> songIds; // アーティストの楽曲ID一覧
 
   Artist({
     required this.id,
@@ -182,10 +196,10 @@ class Artist {
 class Album {
   final String id;
   final String name;
-  final String artist;            // アーティスト名
-  final String? releaseDate;      // リリース日
-  final String? coverUrl;         // アルバムカバー画像
-  final List<String> songIds;     // アルバムの楽曲ID一覧
+  final String artist; // アーティスト名
+  final String? releaseDate; // リリース日
+  final String? coverUrl; // アルバムカバー画像
+  final List<String> songIds; // アルバムの楽曲ID一覧
 
   Album({
     required this.id,
@@ -219,6 +233,7 @@ class Album {
 // 再生状態エンティティ
 // ============================================================================
 enum ShuffleMode { off, on }
+
 enum RepeatMode { off, all, one }
 
 class PlaybackState {
@@ -227,7 +242,7 @@ class PlaybackState {
   final Duration duration;
   final ShuffleMode shuffleMode;
   final RepeatMode repeatMode;
-  final double playbackSpeed;      // 1.0x, 1.25x, 1.5x, 2.0x
+  final double playbackSpeed; // 1.0x, 1.25x, 1.5x, 2.0x
   final String? currentSongId;
 
   PlaybackState({
@@ -265,8 +280,8 @@ class PlaybackState {
 // キュー（次に再生）エンティティ
 // ============================================================================
 class Queue {
-  final List<String> songIds;      // 順序付きの楽曲ID
-  final int currentIndex;          // 現在の再生位置
+  final List<String> songIds; // 順序付きの楽曲ID
+  final int currentIndex; // 現在の再生位置
 
   Queue({
     required this.songIds,

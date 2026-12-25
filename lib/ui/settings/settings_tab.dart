@@ -46,7 +46,10 @@ class _SettingsTab extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Color(settings.themeTextColor),
                 shape: BoxShape.circle,
-                border: Border.all(color: Theme.of(context).dividerColor.withAlpha((0.24 * 255).round())),
+                border: Border.all(
+                    color: Theme.of(context)
+                        .dividerColor
+                        .withAlpha((0.24 * 255).round())),
               ),
             ),
             onTap: () => _showThemeColorDialog(
@@ -67,7 +70,10 @@ class _SettingsTab extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Color(settings.themeBackgroundColor),
                 shape: BoxShape.circle,
-                border: Border.all(color: Theme.of(context).dividerColor.withAlpha((0.24 * 255).round())),
+                border: Border.all(
+                    color: Theme.of(context)
+                        .dividerColor
+                        .withAlpha((0.24 * 255).round())),
               ),
             ),
             onTap: () => _showThemeColorDialog(
@@ -82,17 +88,21 @@ class _SettingsTab extends ConsumerWidget {
           ListTile(
             title: Text(l10n.backgroundImage),
             subtitle: Text(
-              settings.backgroundImagePath == null || settings.backgroundImagePath!.isEmpty
+              settings.backgroundImagePath == null ||
+                      settings.backgroundImagePath!.isEmpty
                   ? l10n.notSet
                   : p.basename(settings.backgroundImagePath!),
             ),
-            trailing: settings.backgroundImagePath == null || settings.backgroundImagePath!.isEmpty
+            trailing: settings.backgroundImagePath == null ||
+                    settings.backgroundImagePath!.isEmpty
                 ? const Icon(Icons.image)
                 : IconButton(
                     icon: const Icon(Icons.delete_outline),
                     tooltip: l10n.removeBackgroundImage,
                     onPressed: () {
-                      ref.read(settingsViewModelProvider.notifier).updateSettings(
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .updateSettings(
                             settings.copyWith(
                               backgroundImagePath: '',
                               backgroundImageScale: 1.0,
@@ -112,7 +122,8 @@ class _SettingsTab extends ConsumerWidget {
                 l10n.adjustBackgroundImage,
               );
               if (!ok) return;
-              final result = await FilePicker.platform.pickFiles(type: FileType.image);
+              final result =
+                  await FilePicker.platform.pickFiles(type: FileType.image);
               final originalPath = result?.files.single.path;
               if (originalPath != null && originalPath.isNotEmpty) {
                 try {
@@ -160,18 +171,13 @@ class _SettingsTab extends ConsumerWidget {
             },
           ),
 
-          if (settings.backgroundImagePath != null && settings.backgroundImagePath!.isNotEmpty) ...[
+          if (settings.backgroundImagePath != null &&
+              settings.backgroundImagePath!.isNotEmpty) ...[
             ListTile(
               title: Text(l10n.adjustBackgroundImage),
               subtitle: Text(l10n.adjustBackgroundImageDesc),
               trailing: const Icon(Icons.tune),
               onTap: () async {
-                final l10n = AppLocalizations.of(context)!;
-                final ok = await RewardUnlockService.ensureUnlocked(
-                  context,
-                  l10n.adjustBackgroundImage,
-                );
-                if (!ok) return;
                 _openBackgroundImageEditor(context, ref, settings);
               },
             ),
@@ -190,7 +196,9 @@ class _SettingsTab extends ConsumerWidget {
                     max: 1.0,
                     divisions: 20,
                     onChanged: (v) {
-                      ref.read(settingsViewModelProvider.notifier).updateSettings(
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .updateSettings(
                             settings.copyWith(backgroundImageOpacity: v),
                           );
                     },
@@ -205,7 +213,9 @@ class _SettingsTab extends ConsumerWidget {
                     max: 1.5,
                     divisions: 20,
                     onChanged: (v) {
-                      ref.read(settingsViewModelProvider.notifier).updateSettings(
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .updateSettings(
                             settings.copyWith(backgroundImageBrightness: v),
                           );
                     },
@@ -220,7 +230,9 @@ class _SettingsTab extends ConsumerWidget {
                     max: 20.0,
                     divisions: 20,
                     onChanged: (v) {
-                      ref.read(settingsViewModelProvider.notifier).updateSettings(
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .updateSettings(
                             settings.copyWith(backgroundImageBlurSigma: v),
                           );
                     },
@@ -288,49 +300,67 @@ class _SettingsTab extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Card(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha((0.5 * 255).round()),
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withAlpha((0.5 * 255).round()),
               child: Column(
                 children: [
                   // 歌詞のフォントサイズと表示行数の設定
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0, vertical: 8.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.lyricsFontSize(settings.lyricsSettings.fontSize.clamp(12.0, 25.0).toStringAsFixed(0)),
+                          l10n.lyricsFontSize(settings.lyricsSettings.fontSize
+                              .clamp(12.0, 25.0)
+                              .toStringAsFixed(0)),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         Slider(
-                          value: settings.lyricsSettings.fontSize.clamp(12.0, 25.0),
+                          value: settings.lyricsSettings.fontSize
+                              .clamp(12.0, 25.0),
                           min: 12.0,
                           max: 25.0,
                           divisions: 13,
-                          label: settings.lyricsSettings.fontSize.clamp(12.0, 25.0).toStringAsFixed(0),
+                          label: settings.lyricsSettings.fontSize
+                              .clamp(12.0, 25.0)
+                              .toStringAsFixed(0),
                           onChanged: (v) {
-                            ref.read(settingsViewModelProvider.notifier).updateSettings(
+                            ref
+                                .read(settingsViewModelProvider.notifier)
+                                .updateSettings(
                                   settings.copyWith(
-                                    lyricsSettings: settings.lyricsSettings.copyWith(fontSize: v),
+                                    lyricsSettings: settings.lyricsSettings
+                                        .copyWith(fontSize: v),
                                   ),
                                 );
                           },
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          l10n.lyricsContextLines('${settings.lyricsSettings.contextLines * 2 + 1}'),
+                          l10n.lyricsContextLines(
+                              '${settings.lyricsSettings.contextLines * 2 + 1}'),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         // 表示行数スライダー
                         Slider(
-                          value: settings.lyricsSettings.contextLines.toDouble(),
+                          value:
+                              settings.lyricsSettings.contextLines.toDouble(),
                           min: 0,
                           max: 4,
                           divisions: 4,
-                          label: '${settings.lyricsSettings.contextLines * 2 + 1}',
+                          label:
+                              '${settings.lyricsSettings.contextLines * 2 + 1}',
                           onChanged: (v) {
-                            ref.read(settingsViewModelProvider.notifier).updateSettings(
+                            ref
+                                .read(settingsViewModelProvider.notifier)
+                                .updateSettings(
                                   settings.copyWith(
-                                    lyricsSettings: settings.lyricsSettings.copyWith(contextLines: v.toInt()),
+                                    lyricsSettings: settings.lyricsSettings
+                                        .copyWith(contextLines: v.toInt()),
                                   ),
                                 );
                           },
@@ -343,9 +373,12 @@ class _SettingsTab extends ConsumerWidget {
                     subtitle: Text(l10n.showArtworkBackgroundDesc),
                     value: settings.lyricsSettings.showBackground,
                     onChanged: (value) {
-                      ref.read(settingsViewModelProvider.notifier).updateSettings(
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .updateSettings(
                             settings.copyWith(
-                              lyricsSettings: settings.lyricsSettings.copyWith(showBackground: value),
+                              lyricsSettings: settings.lyricsSettings
+                                  .copyWith(showBackground: value),
                             ),
                           );
                     },
@@ -374,7 +407,10 @@ class _SettingsTab extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Card(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha((0.5 * 255).round()),
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withAlpha((0.5 * 255).round()),
               child: Column(
                 children: [
                   // 無音スキップは現時点でバグ調査中のため非表示
@@ -484,7 +520,8 @@ class _SettingsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    AppLocalizations.of(context)!.param(importState.processed, importState.total),
+                    AppLocalizations.of(context)!
+                        .param(importState.processed, importState.total),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -508,12 +545,15 @@ class _SettingsTab extends ConsumerWidget {
                       TextButton(
                         onPressed: () async {
                           Navigator.pop(context);
-                          await ref.read(musicRepositoryProvider).clearLibrary();
+                          await ref
+                              .read(musicRepositoryProvider)
+                              .clearLibrary();
                           await deleteLegacyCopiedMusicDir();
                           debugPrint('[Settings] ライブラリDBクリア完了');
 
                           // ライブラリを更新
-                          final libraryNotifier = ref.read(libraryViewModelProvider.notifier);
+                          final libraryNotifier =
+                              ref.read(libraryViewModelProvider.notifier);
                           await libraryNotifier.refreshLibrary();
 
                           if (!context.mounted) return;
@@ -526,7 +566,8 @@ class _SettingsTab extends ConsumerWidget {
                         },
                         child: Text(
                           AppLocalizations.of(context)!.commonDelete,
-                          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary),
                         ),
                       ),
                     ],
@@ -550,7 +591,9 @@ class _SettingsTab extends ConsumerWidget {
               value: settings.localFileSettings.duplicateDetection,
               onChanged: (value) async {
                 if (!value) {
-                  ref.read(settingsViewModelProvider.notifier).updateLocalFileSettings(
+                  ref
+                      .read(settingsViewModelProvider.notifier)
+                      .updateLocalFileSettings(
                         settings.localFileSettings.copyWith(
                           duplicateDetection: false,
                         ),
@@ -579,11 +622,21 @@ class _SettingsTab extends ConsumerWidget {
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
-                        child: Text(_t(context, ja: '新しい曲のみ', en: 'New songs only', zh: '仅新曲', ko: '새 곡만', ru: 'Только новые песни')),
+                        child: Text(_t(context,
+                            ja: '新しい曲のみ',
+                            en: 'New songs only',
+                            zh: '仅新曲',
+                            ko: '새 곡만',
+                            ru: 'Только новые песни')),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text(_t(context, ja: '一覧にも適用', en: 'Apply to list', zh: '应用到列表', ko: '목록에도 적용', ru: 'Применить к списку')),
+                        child: Text(_t(context,
+                            ja: '一覧にも適用',
+                            en: 'Apply to list',
+                            zh: '应用到列表',
+                            ko: '목록에도 적용',
+                            ru: 'Применить к списку')),
                       ),
                     ],
                   ),
@@ -591,14 +644,18 @@ class _SettingsTab extends ConsumerWidget {
 
                 if (applyToExisting == null) return;
 
-                ref.read(settingsViewModelProvider.notifier).updateLocalFileSettings(
+                ref
+                    .read(settingsViewModelProvider.notifier)
+                    .updateLocalFileSettings(
                       settings.localFileSettings.copyWith(
                         duplicateDetection: true,
                       ),
                     );
 
                 if (applyToExisting) {
-                  final removed = await ref.read(libraryViewModelProvider.notifier).applyDuplicateDetectionToLibrary();
+                  final removed = await ref
+                      .read(libraryViewModelProvider.notifier)
+                      .applyDuplicateDetectionToLibrary();
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -639,25 +696,29 @@ class _SettingsTab extends ConsumerWidget {
           ListTile(
             title: Text(l10n.audioFormatsTitle),
             subtitle: const Text('MP3, M4A'),
-            leading: Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary),
+            leading: Icon(Icons.audiotrack,
+                color: Theme.of(context).colorScheme.primary),
           ),
 
           ListTile(
             title: Text(l10n.lyricsFormatsTitle),
             subtitle: Text(l10n.lyricsFormatsDesc),
-            leading: Icon(Icons.lyrics, color: Theme.of(context).colorScheme.primary),
+            leading: Icon(Icons.lyrics,
+                color: Theme.of(context).colorScheme.primary),
           ),
 
           ListTile(
             title: Text(l10n.supportedQualityTitle),
             subtitle: Text(l10n.supportedQualityDesc),
-            leading: Icon(Icons.high_quality, color: Theme.of(context).colorScheme.primary),
+            leading: Icon(Icons.high_quality,
+                color: Theme.of(context).colorScheme.primary),
           ),
 
           const Divider(),
 
           ListTile(
-            title: Text(_t(context, ja: 'バージョン', en: 'Version', zh: '版本', ko: '버전', ru: 'Версия')),
+            title: Text(_t(context,
+                ja: 'バージョン', en: 'Version', zh: '版本', ko: '버전', ru: 'Версия')),
             subtitle: const Text('Ver.1.0.0'),
           ),
 

@@ -139,6 +139,14 @@ extension _LibraryTabViews on _LibraryTabState {
                               selectAt(details.localPosition),
                           onVerticalDragUpdate: (details) =>
                               selectAt(details.localPosition),
+                          onVerticalDragEnd: (_) {
+                            _jumpBarPopupTimer?.cancel();
+                            // ドラッグ中は選択キーを表示したまま、終了後すぐ消さない
+                            _jumpBarPopupTimer =
+                                Timer(const Duration(milliseconds: 900), () {
+                              if (mounted) updateJumpBarPopup(null);
+                            });
+                          },
                           child: Column(
                             children: List.generate(labels.length, (index) {
                               final label = labels[index];
@@ -168,8 +176,8 @@ extension _LibraryTabViews on _LibraryTabState {
                             top: _jumpBarPopupTop,
                             child: IgnorePointer(
                               child: Container(
-                                width: 42,
-                                height: 36,
+                                width: 56,
+                                height: 48,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: Theme.of(context).colorScheme.primary,
@@ -181,6 +189,7 @@ extension _LibraryTabViews on _LibraryTabState {
                                     color:
                                         Theme.of(context).colorScheme.onPrimary,
                                     fontWeight: FontWeight.bold,
+                                    fontSize: 24,
                                   ),
                                 ),
                               ),
