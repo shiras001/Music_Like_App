@@ -847,6 +847,8 @@ class _FullPlayerScreenState extends ConsumerState<FullPlayerScreen>
             child: mediaContent,
           ),
           SafeArea(
+            left: false,
+            right: false,
             child: IgnorePointer(
               ignoring: !_showLandscapeControls,
               child: AnimatedOpacity(

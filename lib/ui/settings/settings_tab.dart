@@ -444,7 +444,7 @@ class _SettingsTab extends ConsumerWidget {
               icon: const Icon(Icons.folder_open),
               label: Text(l10n.importFiles),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: _secondaryActionButtonColor,
                 foregroundColor: Theme.of(context).textTheme.bodyMedium?.color,
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
@@ -458,7 +458,7 @@ class _SettingsTab extends ConsumerWidget {
               icon: const Icon(Icons.folder),
               label: Text(l10n.importFolder),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: _secondaryActionButtonColor,
                 foregroundColor: Theme.of(context).textTheme.bodyMedium?.color,
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),

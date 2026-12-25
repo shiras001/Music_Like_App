@@ -124,7 +124,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
                         style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 16),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        backgroundColor: _secondaryActionButtonColor,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -149,7 +149,7 @@ class _CategoryDetailScreen extends ConsumerWidget {
                         style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 16),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color.fromARGB(255, 77, 77, 77),
+                        backgroundColor: _secondaryActionButtonColor,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),

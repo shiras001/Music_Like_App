@@ -54,6 +54,8 @@ part 'lrc/lrc_adjust_screen.dart';
 part 'widgets/seek_bar.dart';
 part 'widgets/native_ad_tile.dart';
 
+const Color _secondaryActionButtonColor = Color.fromARGB(255, 77, 77, 77);
+
 Widget _buildVideoArtworkContent({
   required VideoPlayerController? controller,
   required Widget fallback,

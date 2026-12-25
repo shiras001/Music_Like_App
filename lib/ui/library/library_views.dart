@@ -393,7 +393,7 @@ extension _LibraryTabViews on _LibraryTabState {
               icon: const Icon(Icons.add),
               label: Text(l10n.createPlaylist),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: _secondaryActionButtonColor,
                 foregroundColor: Theme.of(context).textTheme.bodyMedium?.color,
               ),
             ),
@@ -416,7 +416,7 @@ extension _LibraryTabViews on _LibraryTabState {
               icon: const Icon(Icons.add),
               label: Text(l10n.createPlaylist),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: _secondaryActionButtonColor,
                 foregroundColor: Theme.of(context).textTheme.bodyMedium?.color,
                 padding: const EdgeInsets.symmetric(vertical: 10),
               ),
