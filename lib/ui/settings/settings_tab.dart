@@ -116,12 +116,6 @@ class _SettingsTab extends ConsumerWidget {
                     },
                   ),
             onTap: () async {
-              final l10n = AppLocalizations.of(context)!;
-              final ok = await RewardUnlockService.ensureUnlocked(
-                context,
-                l10n.adjustBackgroundImage,
-              );
-              if (!ok) return;
               final result =
                   await FilePicker.platform.pickFiles(type: FileType.image);
               final originalPath = result?.files.single.path;

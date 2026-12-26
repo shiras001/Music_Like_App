@@ -105,8 +105,14 @@ extension _LibraryTabViews on _LibraryTabState {
                         (song) =>
                             _librarySortInitial(
                               _sortBy.startsWith('artist')
-                                  ? song.artist
-                                  : song.title,
+                                  ? ((song.artistReading?.trim().isNotEmpty ??
+                                          false)
+                                      ? song.artistReading!
+                                      : song.artist)
+                                  : ((song.titleReading?.trim().isNotEmpty ??
+                                          false)
+                                      ? song.titleReading!
+                                      : song.title),
                             ) ==
                             label,
                       );

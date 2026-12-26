@@ -36,6 +36,8 @@ class _LyricsListView extends StatefulWidget {
 
 class _LyricsListViewState extends State<_LyricsListView> {
   late ScrollController _scrollController;
+  Timer? _scrollTimer;
+  bool _scrollScheduled = false;
   bool _userScrolling = false;
   List<GlobalKey> _lineKeys = [];
   final GlobalKey _listKey = GlobalKey();
@@ -59,11 +61,11 @@ class _LyricsListViewState extends State<_LyricsListView> {
     }
     // ユーザーが手動スクロール中でなく、自動送りが有効な場合、現在行を中央に表示
     if (widget.autoScroll && !_userScrolling && _scrollController.hasClients) {
-      Future.microtask(() => _scrollToCurrent());
+      _scheduleScrollToCurrent();
     }
 
     if (widget.currentIndex != oldWidget.currentIndex && !_userScrolling && _scrollController.hasClients) {
-      Future.microtask(() => _scrollToCurrent());
+      _scheduleScrollToCurrent();
     }
 
     if (!oldWidget.autoScroll && widget.autoScroll) {
@@ -73,7 +75,19 @@ class _LyricsListViewState extends State<_LyricsListView> {
     }
   }
 
+  void _scheduleScrollToCurrent() {
+    if (!mounted || _userScrolling || _scrollScheduled) return;
+    _scrollScheduled = true;
+    _scrollTimer?.cancel();
+    _scrollTimer = Timer(const Duration(milliseconds: 80), () {
+      _scrollScheduled = false;
+      if (!mounted || _userScrolling) return;
+      _scrollToCurrent();
+    });
+  }
+
   void _scrollToCurrent({bool animate = true}) {
+    if (!mounted || !_scrollController.hasClients) return;
     if (widget.currentIndex >= 0 && widget.currentIndex < _lineKeys.length) {
       final itemCtx = _lineKeys[widget.currentIndex].currentContext;
       final listCtx = _listKey.currentContext;
@@ -91,6 +105,7 @@ class _LyricsListViewState extends State<_LyricsListView> {
           final maxScroll = _scrollController.position.maxScrollExtent;
           if (target < 0) target = 0;
           if (target > maxScroll) target = maxScroll;
+          if ((target - _scrollController.offset).abs() < 1.0) return;
           if (animate) {
             _scrollController.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
           } else {
@@ -103,6 +118,7 @@ class _LyricsListViewState extends State<_LyricsListView> {
 
   @override
   void dispose() {
+    _scrollTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -117,7 +133,7 @@ class _LyricsListViewState extends State<_LyricsListView> {
           _userScrolling = false;
           // 自動送りは常時有効: スクロール終了時に現在行へ再同期
           if (widget.currentIndex >= 0 && _scrollController.hasClients) {
-            _scrollToCurrent();
+            _scheduleScrollToCurrent();
           }
         }
         return false;

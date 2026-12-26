@@ -408,13 +408,24 @@ mixin _LibraryTabHelpers on ConsumerState<_LibraryTab> {
       case 'artist_desc':
         final sortByArtist = _sortBy.startsWith('artist');
         sortedSongs.sort((a, b) {
-          final aKey = sortByArtist ? a.artist : a.title;
-          final bKey = sortByArtist ? b.artist : b.title;
-          final aRank = labels.indexOf(_librarySortInitial(aKey));
-          final bRank = labels.indexOf(_librarySortInitial(bKey));
+          final aKey =
+              (sortByArtist ? a.artistReading?.trim() : a.titleReading?.trim());
+          final bKey =
+              (sortByArtist ? b.artistReading?.trim() : b.titleReading?.trim());
+          final aSortKey =
+              (aKey == null || aKey.isEmpty)
+                  ? (sortByArtist ? a.artist : a.title)
+                  : aKey;
+          final bSortKey =
+              (bKey == null || bKey.isEmpty)
+                  ? (sortByArtist ? b.artist : b.title)
+                  : bKey;
+          final aRank = labels.indexOf(_librarySortInitial(aSortKey));
+          final bRank = labels.indexOf(_librarySortInitial(bSortKey));
           final rankComparison = aRank.compareTo(bRank);
           if (rankComparison != 0) return rankComparison;
-          final comparison = aKey.toLowerCase().compareTo(bKey.toLowerCase());
+          final comparison =
+              aSortKey.toLowerCase().compareTo(bSortKey.toLowerCase());
           return descending ? -comparison : comparison;
         });
         break;
